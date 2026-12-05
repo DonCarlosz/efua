@@ -89,14 +89,28 @@ function EfuaMainApp() {
   };
 
   const survivalPoll = useLivePolling(() => loadSurvival({ silent: true }), {
-    intervalMs: 60_000,
+    intervalMs: 55_000,
     enabled: activeTab === 'survival' && !survivalLoading,
   });
 
   const rotationPoll = useLivePolling(() => loadRotation({ silent: true }), {
     intervalMs: 30_000,
-    enabled: activeTab === 'rotation' && !rotationLoading,
+    enabled: (activeTab === 'rotation' || activeTab === 'broadcast') && !rotationLoading,
   });
+
+  // Catch-up silent sync whenever the user switches to a tab whose snapshot is > 20s old
+  useEffect(() => {
+    if (activeTab === 'survival' && survivalPoll.lastUpdatedAt && Date.now() - survivalPoll.lastUpdatedAt > 20_000) {
+      survivalPoll.triggerSync();
+    } else if (
+      (activeTab === 'rotation' || activeTab === 'broadcast') &&
+      rotationPoll.lastUpdatedAt &&
+      Date.now() - rotationPoll.lastUpdatedAt > 20_000
+    ) {
+      rotationPoll.triggerSync();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -232,7 +246,11 @@ function EfuaMainApp() {
         )}
 
         {activeTab === 'broadcast' && (
-          <BroadcastStudioView incomingBrief={incomingBrief} />
+          <BroadcastStudioView
+            incomingBrief={incomingBrief}
+            liveMarket={rotationData}
+            livePoll={rotationPoll}
+          />
         )}
       </main>
 

@@ -16,6 +16,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { LivePulseBar } from './LivePulseBar.jsx';
 
 const easeOutExpo = gsap.parseEase('expo.out');
 const easeOutCubic = gsap.parseEase('power3.out');
@@ -290,7 +291,7 @@ function drawBroadcastFrame(ctx, width, height, storyboard, elapsedSec) {
   ctx.fillText(rightMeta, width - padX - rmW, height - 14);
 }
 
-export function BroadcastStudioView({ incomingBrief = null }) {
+export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, livePoll = null }) {
   const [aspect, setAspect] = useState('16:9');
   const [storyboard, setStoryboard] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -313,6 +314,8 @@ export function BroadcastStudioView({ incomingBrief = null }) {
   const audioCtxRef = useRef(null);
   const activeSourcesRef = useRef([]);
   const recorderRef = useRef(null);
+  const scriptReqIdRef = useRef(0);
+  const voiceReqIdRef = useRef(0);
 
   const width = aspect === '9:16' ? 720 : 1280;
   const height = aspect === '9:16' ? 1280 : 720;
@@ -342,6 +345,8 @@ export function BroadcastStudioView({ incomingBrief = null }) {
   };
 
   const generateScript = async (targetAspect = aspect) => {
+    const reqId = ++scriptReqIdRef.current;
+    voiceReqIdRef.current += 1;
     stopPlayback();
     setLoading(true);
     setError('');
@@ -354,11 +359,13 @@ export function BroadcastStudioView({ incomingBrief = null }) {
         aspect: targetAspect,
         brief: incomingBrief || null,
       });
+      if (reqId !== scriptReqIdRef.current) return;
       setStoryboard(data);
     } catch (err) {
+      if (reqId !== scriptReqIdRef.current) return;
       setError(err.message || 'Failed to generate broadcast storyboard.');
     } finally {
-      setLoading(false);
+      if (reqId === scriptReqIdRef.current) setLoading(false);
     }
   };
 
@@ -367,6 +374,7 @@ export function BroadcastStudioView({ incomingBrief = null }) {
       setVoiceBundle(null);
       return null;
     }
+    const reqId = ++voiceReqIdRef.current;
     setVoiceLoading(true);
     setVoiceError('');
     try {
@@ -374,6 +382,7 @@ export function BroadcastStudioView({ incomingBrief = null }) {
         scenes: targetStoryboard.scenes.map((s) => ({ id: s.id, narration: s.narration })),
         voiceName: targetVoice,
       });
+      if (reqId !== voiceReqIdRef.current) return null;
 
       // Lock every scene's duration strictly to exact neural audio duration + 0.55s breath pause
       const clipById = new Map((bundle.clips || []).map((c) => [c.id, c]));
@@ -394,10 +403,11 @@ export function BroadcastStudioView({ incomingBrief = null }) {
       setVoiceBundle(bundle);
       return { bundle, updatedStoryboard };
     } catch (err) {
+      if (reqId !== voiceReqIdRef.current) return null;
       setVoiceError(err.message || 'Studio voice unavailable right now. You can still preview or download in Silent Visual mode.');
       return null;
     } finally {
-      setVoiceLoading(false);
+      if (reqId === voiceReqIdRef.current) setVoiceLoading(false);
     }
   };
 
@@ -700,6 +710,51 @@ export function BroadcastStudioView({ incomingBrief = null }) {
             )}
           </div>
         </div>
+
+        {liveMarket?.global && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#F0DCD0] bg-white px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#3B1F14] tabular-nums">
+              <span>
+                Global 24h:{' '}
+                <strong className={(liveMarket.global.marketCapChange24hPct || 0) >= 0 ? 'text-[#0F766E]' : 'text-[#C2410C]'}>
+                  {(liveMarket.global.marketCapChange24hPct || 0) >= 0 ? '+' : ''}
+                  {liveMarket.global.marketCapChange24hPct}%
+                </strong>
+              </span>
+              <span>
+                SOL Dom: <strong className="text-[#0F766E]">{liveMarket.global.solDominancePct}%</strong>
+              </span>
+              {liveMarket.global.fearAndGreedIndex && (
+                <span>
+                  Fear &amp; Greed:{' '}
+                  <strong className="text-[#C2410C]">
+                    {liveMarket.global.fearAndGreedIndex.value} ({liveMarket.global.fearAndGreedIndex.sentiment})
+                  </strong>
+                </span>
+              )}
+              {liveMarket.leadingSector && (
+                <span>
+                  Leader:{' '}
+                  <strong className="text-[#0F766E]">
+                    {liveMarket.leadingSector.label} ({liveMarket.leadingSector.marketCapChange24hPct >= 0 ? '+' : ''}
+                    {liveMarket.leadingSector.marketCapChange24hPct}%)
+                  </strong>
+                </span>
+              )}
+            </div>
+            {livePoll && (
+              <LivePulseBar
+                label="Live Market Ticker"
+                intervalSec={30}
+                isSyncing={livePoll.isSyncing}
+                paused={livePoll.paused}
+                secondsAgo={livePoll.secondsAgo}
+                onTogglePause={livePoll.togglePaused}
+                onRefreshNow={livePoll.triggerSync}
+              />
+            )}
+          </div>
+        )}
 
         {incomingBrief && (
           <div className="mt-4 rounded-xl border border-[#0F766E]/35 bg-[#0F766E]/10 px-4 py-2.5 text-xs text-[#0B534D]">

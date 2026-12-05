@@ -83,7 +83,7 @@ export function SurvivalObservatoryView({
             {livePoll && (
               <LivePulseBar
                 label="Live Cohorts"
-                intervalSec={60}
+                intervalSec={55}
                 isSyncing={livePoll.isSyncing}
                 paused={livePoll.paused}
                 secondsAgo={livePoll.secondsAgo}
@@ -211,7 +211,7 @@ export function SurvivalObservatoryView({
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[#FFF1E6]">
                       <div
-                        className="h-full rounded-full bg-[#0F766E]"
+                        className="h-full rounded-full bg-[#0F766E] transition-all duration-500"
                         style={{ width: `${Math.max(3, lp.metrics.survivalRate7dPct)}%` }}
                       />
                     </div>
@@ -224,7 +224,7 @@ export function SurvivalObservatoryView({
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[#FFF1E6]">
                       <div
-                        className="h-full rounded-full bg-[#F59E0B]"
+                        className="h-full rounded-full bg-[#F59E0B] transition-all duration-500"
                         style={{ width: `${Math.max(3, lp.metrics.deepSurvival7dPct)}%` }}
                       />
                     </div>
@@ -237,7 +237,7 @@ export function SurvivalObservatoryView({
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[#FFF1E6]">
                       <div
-                        className="h-full rounded-full bg-[#C2410C]"
+                        className="h-full rounded-full bg-[#C2410C] transition-all duration-500"
                         style={{ width: `${Math.max(3, lp.metrics.freshAbove10kPct)}%` }}
                       />
                     </div>
@@ -346,7 +346,7 @@ export function SurvivalObservatoryView({
                     </button>
                     {pool.baseTokenMint && (
                       <a
-                        href={`${TALVO_BASE}/?tab=check&mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                        href={`${TALVO_BASE}/?checkMint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
                         target="_blank"
                         rel="noreferrer"
                         title="Check in Talvo Token Shield"

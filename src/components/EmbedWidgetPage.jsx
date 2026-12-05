@@ -47,8 +47,9 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
     }
   };
 
+  const pollMs = type === 'survival' ? 55_000 : 30_000;
   const livePoll = useLivePolling(() => loadWidget({ silent: true }), {
-    intervalMs: 45_000,
+    intervalMs: pollMs,
     enabled: !loading && (type !== 'token' || Boolean(mint)),
   });
 
@@ -75,9 +76,13 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
                   ? 'Sector Rotation'
                   : 'Solana Token Card'}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E]/10 px-2 py-0.5 font-mono text-[9px] font-bold text-[#0F766E]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E]/10 px-2 py-0.5 font-mono text-[9px] font-bold text-[#0F766E] tabular-nums">
               <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E] animate-pulse" />
-              {livePoll.isSyncing ? 'SYNCING' : 'AUTO-LIVE'}
+              {livePoll.isSyncing
+                ? 'SYNCING'
+                : livePoll.secondsAgo != null
+                  ? `AUTO-LIVE · ${livePoll.secondsAgo}s`
+                  : 'AUTO-LIVE'}
             </span>
           </div>
           <CoinGeckoBadge compact />
@@ -113,7 +118,7 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-[#FFF1E6]">
                     <div
-                      className="h-full rounded-full bg-[#C2410C]"
+                      className="h-full rounded-full bg-[#C2410C] transition-all duration-500"
                       style={{ width: `${Math.max(4, lp.metrics.survivalRate7dPct)}%` }}
                     />
                   </div>

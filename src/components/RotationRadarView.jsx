@@ -163,7 +163,7 @@ export function RotationRadarView({ data, loading, error, livePoll, onRefresh, o
             {fg && (
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#F0DCD0]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#C2410C] via-[#F59E0B] to-[#0F766E]"
+                  className="h-full rounded-full bg-gradient-to-r from-[#C2410C] via-[#F59E0B] to-[#0F766E] transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.max(4, fg.value))}%` }}
                 />
               </div>
@@ -206,7 +206,7 @@ export function RotationRadarView({ data, loading, error, livePoll, onRefresh, o
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#FFF1E6]">
                     <div
-                      className={`h-full rounded-full ${positive ? 'bg-[#0F766E]' : 'bg-[#C2410C]'}`}
+                      className={`h-full rounded-full transition-all duration-500 ${positive ? 'bg-[#0F766E]' : 'bg-[#C2410C]'}`}
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
