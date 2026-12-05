@@ -1,7 +1,7 @@
 {
   "name": "efua-observatory",
   "version": "1.0.0",
-  "description": "Efua (Esan: Light / Clarity) — Live Solana Launchpad Survival Observatory, Sector Rotation Radar, Writer Embed Studio, and Dual-Mode Automated Broadcast Video Studio powered by CoinGecko API.",
+  "description": "Efua (Esan: Light / Clarity): Live Solana Launchpad Survival Observatory, Sector Rotation Radar, Writer Embed Studio, and Dual-Mode Automated Broadcast Video Studio powered by CoinGecko API.",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n API,WEB -c green,yellow \"node --watch server/index.js\" \"vite\"",
