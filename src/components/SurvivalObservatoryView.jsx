@@ -26,12 +26,16 @@ export function SurvivalObservatoryView({
   loading,
   error,
   livePoll,
+  siblingUrls,
   onRefresh,
   onOpenEmbedForMint,
   onJumpToBroadcast,
 }) {
   const [selectedDexId, setSelectedDexId] = useState(null);
   const [showProvenance, setShowProvenance] = useState(false);
+
+  const talvoBase = (siblingUrls?.talvo || TALVO_BASE).replace(/\/+$/, '');
+  const nchedoBase = (siblingUrls?.nchedo || NCHEDO_BASE).replace(/\/+$/, '');
 
   const launchpads = data?.launchpads || [];
   const activeLp =
@@ -291,7 +295,7 @@ export function SurvivalObservatoryView({
                     </button>
                     {pool.baseTokenMint && (
                       <a
-                        href={`${NCHEDO_BASE}/?mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                        href={`${nchedoBase}/?mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
                         target="_blank"
                         rel="noreferrer"
                         title="Audit in Nchedo Firewall"
@@ -346,7 +350,7 @@ export function SurvivalObservatoryView({
                     </button>
                     {pool.baseTokenMint && (
                       <a
-                        href={`${TALVO_BASE}/?checkMint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                        href={`${talvoBase}/?checkMint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
                         target="_blank"
                         rel="noreferrer"
                         title="Check in Talvo Token Shield"

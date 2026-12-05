@@ -221,6 +221,7 @@ function EfuaMainApp() {
             loading={survivalLoading}
             error={survivalError}
             livePoll={survivalPoll}
+            siblingUrls={config?.siblingUrls}
             onRefresh={() => loadSurvival({ silent: false })}
             onOpenEmbedForMint={handleOpenEmbedForMint}
             onJumpToBroadcast={() => setActiveTab('broadcast')}

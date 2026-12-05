@@ -79,6 +79,7 @@ function extractSafeByok(raw) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(securityHeaders({ allowEmbedPathPrefix: '/embed' }));
 app.use(cors());
 app.use(express.json({ limit: '256kb' }));
@@ -105,6 +106,10 @@ app.get('/api/config', (req, res) => {
     launchpads: SOLANA_LAUNCHPADS,
     embedTokenPresets: EMBED_TOKEN_PRESETS,
     studioVoices: STUDIO_VOICES,
+    siblingUrls: {
+      talvo: (process.env.TALVO_PUBLIC_URL || 'http://localhost:4001').replace(/\/+$/, ''),
+      nchedo: (process.env.NCHEDO_PUBLIC_URL || 'http://localhost:4002').replace(/\/+$/, ''),
+    },
     attribution: COINGECKO_ATTRIBUTION,
     computedDisclaimer: getComputedFieldDisclaimer('Efua'),
   });
