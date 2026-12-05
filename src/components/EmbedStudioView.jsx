@@ -30,7 +30,7 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
   const embedUrl = `${origin}${embedPath}`;
   const iframeSnippet = `<iframe src="${embedUrl}" width="100%" height="${
     widgetType === 'token' ? 370 : 420
-  }" style="border:0;border-radius:16px;overflow:hidden;" loading="lazy" title="Efua Live Solana Widget — Data by CoinGecko API"></iframe>`;
+  }" style="border:0;border-radius:16px;overflow:hidden;" loading="lazy" title="Efua Live Solana Widget | Data by CoinGecko API"></iframe>`;
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(iframeSnippet);
@@ -41,21 +41,20 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
   return (
     <div className="space-y-6">
       <section className="paper-card rounded-2xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DFD5] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0DCD0] pb-4">
           <div>
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#D94E2A]">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#C2410C]">
               LIVE WRITER &amp; NEWSLETTER EMBED STUDIO
             </div>
-            <h2 className="mt-1 font-editorial text-3xl text-[#161412]">
+            <h2 className="mt-1 font-editorial text-3xl text-[#3B1F14]">
               Drop Live CoinGecko Charts Into Any Substack, Medium, or Research Post
             </h2>
-            <p className="mt-1 text-xs text-[#6B645B]">
+            <p className="mt-1 text-xs text-[#7C5444]">
               Every embed updates live on load and ships with built-in CoinGecko API attribution and RWA-aware safety intelligence.
             </p>
           </div>
         </div>
 
-        {/* Widget Type Switcher */}
         <div className="mt-4 flex flex-wrap gap-2">
           {[
             { id: 'survival', label: 'Launchpad Survival Widget' },
@@ -66,10 +65,10 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
               key={opt.id}
               type="button"
               onClick={() => setWidgetType(opt.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                 widgetType === opt.id
-                  ? 'bg-[#161412] text-[#FAF8F4]'
-                  : 'border border-[#D7CFC3] bg-[#FAF8F4] text-[#4A443D] hover:border-[#161412]'
+                  ? 'bg-[#C2410C] text-white'
+                  : 'border border-[#F0DCD0] bg-[#FFF8F3] text-[#6A4537] hover:border-[#C2410C]'
               }`}
             >
               {opt.label}
@@ -77,10 +76,9 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
           ))}
         </div>
 
-        {/* Token Picker when Token Card selected */}
         {widgetType === 'token' && (
           <div className="mt-4 space-y-2.5">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {presets.map((p) => (
                 <button
                   key={p.mint}
@@ -89,13 +87,13 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
                     setMintInput(p.mint);
                     setActiveMint(p.mint);
                   }}
-                  className={`rounded-lg border px-2.5 py-1 text-xs transition ${
+                  className={`rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
                     activeMint === p.mint
-                      ? 'border-[#0F766E] bg-[#0F766E]/10 font-semibold text-[#0F766E]'
-                      : 'border-[#E5DFD5] bg-[#FAF8F4] text-[#5A534B] hover:border-[#161412]'
+                      ? 'border-[#C2410C] bg-[#FFF1E6] font-bold text-[#C2410C]'
+                      : 'border-[#F0DCD0] bg-[#FFF8F3] text-[#6A4537] hover:border-[#C2410C]'
                   }`}
                 >
-                  {p.symbol} · <span className="text-[10px] opacity-75">{p.tag}</span>
+                  {p.symbol} · <span className="text-[10px] opacity-80">{p.tag}</span>
                 </button>
               ))}
             </div>
@@ -111,11 +109,11 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
                 value={mintInput}
                 onChange={(e) => setMintInput(e.target.value)}
                 placeholder="Paste any Solana SPL token mint address..."
-                className="flex-1 rounded-xl border border-[#D7CFC3] bg-[#FAF8F4] px-3.5 py-2 font-mono text-xs text-[#161412] focus:border-[#0F766E] focus:outline-none"
+                className="flex-1 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-4 py-2.5 font-mono text-xs text-[#3B1F14] focus:border-[#C2410C] focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D625B]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C2410C] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
               >
                 <Search className="h-3.5 w-3.5" />
                 Load Token Card
@@ -125,16 +123,15 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
         )}
       </section>
 
-      {/* Live Preview + Copy-Paste Iframe Snippet */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase text-[#6B645B]">
+          <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase text-[#7C5444]">
             <span>LIVE INTERACTIVE WIDGET PREVIEW</span>
             <a
               href={embedPath}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[#0F766E] hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-[#C2410C] hover:underline"
             >
               Open Standalone Route <ExternalLink className="h-3 w-3" />
             </a>
@@ -142,27 +139,27 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
           <EmbedWidgetView type={widgetType} mint={activeMint} standalone={false} />
         </div>
 
-        <div className="paper-card rounded-2xl p-5 lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#E5DFD5] pb-2.5">
+        <div className="paper-card space-y-3.5 rounded-2xl p-5 lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[#F0DCD0] pb-2.5">
             <div className="flex items-center gap-1.5">
-              <Code2 className="h-4 w-4 text-[#D94E2A]" />
-              <h4 className="font-editorial text-xl text-[#161412]">1-Line Embed Snippet</h4>
+              <Code2 className="h-4 w-4 text-[#C2410C]" />
+              <h4 className="font-editorial text-2xl text-[#3B1F14]">1-Line Embed Snippet</h4>
             </div>
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#161412] px-3 py-1.5 text-xs font-semibold text-[#FAF8F4] hover:bg-[#2B2723]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#C2410C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
             >
-              {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied!' : 'Copy HTML'}
             </button>
           </div>
 
-          <pre className="overflow-x-auto rounded-xl bg-[#161412] p-3.5 font-mono text-[11px] leading-relaxed text-[#FAF8F4]">
+          <pre className="overflow-x-auto rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] p-4 font-mono text-[11px] leading-relaxed text-[#3B1F14]">
             {iframeSnippet}
           </pre>
 
-          <p className="text-xs leading-relaxed text-[#6B645B]">
+          <p className="text-xs leading-relaxed text-[#7C5444]">
             Works in Ghost, Notion, Substack custom HTML blocks, Webflow, and any Markdown blog. Renders directly from live CoinGecko API data with zero API keys exposed in the browser.
           </p>
         </div>

@@ -9,7 +9,6 @@ import { EmbedWidgetView } from './components/EmbedWidgetPage.jsx';
 import { BroadcastStudioView } from './components/BroadcastStudioView.jsx';
 
 export default function App() {
-  // Detect standalone frameless /embed/* routes for iframe embedding in blogs/Substack
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
   if (pathname === '/embed/survival') {
     return <EmbedWidgetView type="survival" standalone />;
@@ -113,39 +112,38 @@ function EfuaMainApp() {
   });
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#161412]">
-      {/* Editorial Broadsheet Masthead */}
-      <header className="border-b border-[#E5DFD5] bg-white/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+    <div className="min-h-screen flex flex-col bg-[#FFF8F3] text-[#3B1F14]">
+      {/* Warm Sunset Editorial Broadsheet Masthead */}
+      <header className="sticky top-0 z-30 border-b border-[#F0DCD0] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-4 sm:px-6 lg:px-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <img src="/efua-icon.svg" alt="Efua Sunburst" className="h-9 w-9 rounded-xl" />
+              <img src="/efua-icon.svg" alt="Efua Sunburst" className="h-9 w-9 rounded-xl shadow-xs" />
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="font-editorial text-3xl leading-none tracking-tight text-[#161412]">
+                  <h1 className="font-editorial text-3xl leading-none tracking-tight text-[#3B1F14]">
                     Efua
                   </h1>
-                  <span className="rounded-full border border-[#D94E2A]/30 bg-[#D94E2A]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#D94E2A]">
+                  <span className="rounded-full border border-[#F59E0B]/40 bg-[#FFF1E6] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C2410C]">
                     ESAN: LIGHT · CLARITY
                   </span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-[#6B645B]">
+                <p className="mt-0.5 text-[11px] text-[#7C5444]">
                   Solana Launchpad Survival Observatory · Writer Embeds · Automated Broadcast Studio
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <span className="hidden md:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#7A7268]">
-                <Sun className="h-3.5 w-3.5 text-[#D94E2A]" />
+              <span className="hidden items-center gap-1.5 font-mono text-[11px] text-[#7C5444] md:inline-flex">
+                <Sun className="h-3.5 w-3.5 text-[#F59E0B]" />
                 {todayLabel}
               </span>
               <CoinGeckoBadge />
             </div>
           </div>
 
-          {/* Editorial Navigation Strip */}
-          <nav className="mt-4 flex flex-wrap items-center gap-2 editorial-rule py-2.5">
+          <nav className="editorial-rule mt-4 flex flex-wrap items-center gap-2 py-2.5">
             {tabs.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.id;
@@ -154,10 +152,10 @@ function EfuaMainApp() {
                   key={t.id}
                   type="button"
                   onClick={() => setActiveTab(t.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                     active
-                      ? 'bg-[#161412] text-[#FAF8F4]'
-                      : 'text-[#4A443D] hover:bg-[#F1ECE4] hover:text-[#161412]'
+                      ? 'bg-[#C2410C] text-white shadow-xs'
+                      : 'text-[#6A4537] hover:bg-[#FFF1E6] hover:text-[#3B1F14]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -169,7 +167,7 @@ function EfuaMainApp() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 sm:px-6 lg:px-10">
         {activeTab === 'survival' && (
           <SurvivalObservatoryView
             data={survivalData}
@@ -201,9 +199,9 @@ function EfuaMainApp() {
         {activeTab === 'broadcast' && (
           <BroadcastStudioView incomingBrief={incomingBrief} />
         )}
-
-        <AttributionFooter disclaimer={config?.computedDisclaimer} />
       </main>
+
+      <AttributionFooter disclaimer={config?.computedDisclaimer} />
     </div>
   );
 }

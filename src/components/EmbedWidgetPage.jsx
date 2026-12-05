@@ -11,10 +11,6 @@ function fmtUsd(n) {
   return `$${Math.round(v)}`;
 }
 
-/**
- * Clean frameless live widget rendered both inside /embed/* iframe routes
- * and directly inside Efua's Embed Studio preview pane.
- */
 export function EmbedWidgetView({ type = 'survival', mint = '', standalone = false }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -48,17 +44,16 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
   }, [type, mint]);
 
   const wrapperClass = standalone
-    ? 'min-h-screen bg-[#FAF8F4] p-4 flex items-start justify-center'
+    ? 'min-h-screen bg-[#FFF8F3] p-4 flex items-start justify-center'
     : '';
 
   return (
     <div className={wrapperClass}>
-      <div className="w-full max-w-2xl rounded-2xl border border-[#D7CFC3] bg-white p-5 shadow-sm">
-        {/* Widget Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6DC] pb-3">
+      <div className="w-full rounded-2xl border border-[#F0DCD0] bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0DCD0] pb-3">
           <div className="flex items-center gap-2">
             <img src="/efua-icon.svg" alt="Efua" className="h-5 w-5 rounded" />
-            <span className="font-editorial text-xl text-[#161412]">
+            <span className="font-editorial text-xl text-[#3B1F14]">
               Efua Live{' '}
               {type === 'survival'
                 ? 'Launchpad Survival'
@@ -71,37 +66,36 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
         </div>
 
         {loading && (
-          <div className="py-10 text-center text-xs text-[#6B645B]">
-            <RefreshCw className="mx-auto h-5 w-5 animate-spin text-[#0F766E] mb-2" />
+          <div className="py-10 text-center text-xs text-[#7C5444]">
+            <RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin text-[#C2410C]" />
             Fetching live CoinGecko market truth...
           </div>
         )}
 
         {error && (
-          <div className="mt-4 rounded-lg bg-[#D94E2A]/10 p-3 text-xs text-[#8F2A11]">
+          <div className="mt-4 rounded-lg bg-[#C2410C]/10 p-3 text-xs text-[#9A3412]">
             {error}
           </div>
         )}
 
-        {/* Type 1: Launchpad Survival Widget */}
         {!loading && !error && type === 'survival' && data && (
           <div className="mt-4 space-y-3">
-            <p className="text-xs font-medium text-[#4A443D]">
+            <p className="text-xs font-medium text-[#6A4537]">
               {data.empiricalBenchmarks?.headlineInsight}
             </p>
             <div className="space-y-2.5">
               {(data.launchpads || []).slice(0, 5).map((lp) => (
                 <div key={lp.dexId} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="font-sans font-semibold text-[#161412]">{lp.name}</span>
+                  <div className="flex items-center justify-between font-mono text-xs">
+                    <span className="font-sans font-bold text-[#3B1F14]">{lp.name}</span>
                     <span className="text-[#0F766E]">
                       7d Survival: <strong>{lp.metrics.survivalRate7dPct}%</strong> · Fresh:{' '}
                       {lp.metrics.freshAbove10kPct}%
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#EFEAE2] overflow-hidden">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#FFF1E6]">
                     <div
-                      className="h-full rounded-full bg-[#0F766E]"
+                      className="h-full rounded-full bg-[#C2410C]"
                       style={{ width: `${Math.max(4, lp.metrics.survivalRate7dPct)}%` }}
                     />
                   </div>
@@ -111,16 +105,15 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
           </div>
         )}
 
-        {/* Type 2: Sector Rotation Widget */}
         {!loading && !error && type === 'rotation' && data && (
           <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FAF8F4] px-3 py-2 font-mono text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FFF8F3] px-3 py-2 font-mono text-xs">
               <span>Global 24h: <strong>{data.global?.marketCapChange24hPct}%</strong></span>
               <span>SOL Dom: <strong>{data.global?.solDominancePct}%</strong></span>
               {data.global?.fearAndGreedIndex && (
                 <span>
                   Fear &amp; Greed:{' '}
-                  <strong className="text-[#D94E2A]">
+                  <strong className="text-[#C2410C]">
                     {data.global.fearAndGreedIndex.value} ({data.global.fearAndGreedIndex.sentiment})
                   </strong>
                 </span>
@@ -128,11 +121,11 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
             </div>
             <div className="space-y-2">
               {(data.sectors || []).slice(0, 6).map((s) => (
-                <div key={s.id} className="flex items-center justify-between text-xs border-b border-[#F1ECE4] pb-1.5 last:border-0">
-                  <span className="font-medium text-[#161412]">{s.label}</span>
+                <div key={s.id} className="flex items-center justify-between border-b border-[#FFF1E6] pb-1.5 text-xs last:border-0">
+                  <span className="font-semibold text-[#3B1F14]">{s.label}</span>
                   <span
-                    className={`font-mono font-semibold ${
-                      s.marketCapChange24hPct >= 0 ? 'text-[#0F766E]' : 'text-[#D94E2A]'
+                    className={`font-mono font-bold ${
+                      s.marketCapChange24hPct >= 0 ? 'text-[#0F766E]' : 'text-[#C2410C]'
                     }`}
                   >
                     {s.marketCapChange24hPct >= 0 ? '+' : ''}
@@ -144,23 +137,22 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
           </div>
         )}
 
-        {/* Type 3: Token Intelligence Card */}
         {!loading && !error && type === 'token' && data && (
           <div className="mt-4 space-y-3.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="font-editorial text-2xl text-[#161412]">
+                  <h4 className="font-editorial text-2xl text-[#3B1F14]">
                     {data.token?.name} ({data.token?.symbol})
                   </h4>
                   {data.token?.isRwa && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0F766E]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#0F766E]">
                       <BadgeCheck className="h-3 w-3" />
                       VERIFIED RWA · {data.token?.rwaIssuer?.name}
                     </span>
                   )}
                 </div>
-                <div className="font-mono text-[10px] text-[#7A7268] break-all mt-0.5">
+                <div className="mt-0.5 break-all font-mono text-[10px] text-[#7C5444]">
                   {data.mint || data.token?.mint}
                 </div>
               </div>
@@ -170,8 +162,8 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
                   data.assessment?.verdict === 'SAFE'
                     ? 'bg-[#0F766E] text-white'
                     : data.assessment?.verdict === 'CAUTION'
-                      ? 'bg-[#B45309] text-white'
-                      : 'bg-[#D94E2A] text-white'
+                      ? 'bg-[#F59E0B] text-white'
+                      : 'bg-[#C2410C] text-white'
                 }`}
               >
                 {data.assessment?.verdict === 'SAFE' ? (
@@ -185,35 +177,35 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 font-mono text-xs">
-              <div className="rounded-lg bg-[#FAF8F4] p-2.5">
-                <div className="text-[10px] text-[#7A7268]">PRICE</div>
-                <div className="mt-0.5 font-semibold text-[#161412]">
+            <div className="grid grid-cols-2 gap-2.5 font-mono text-xs sm:grid-cols-4">
+              <div className="rounded-lg bg-[#FFF8F3] p-2.5">
+                <div className="text-[10px] text-[#7C5444]">PRICE</div>
+                <div className="mt-0.5 font-bold text-[#3B1F14]">
                   ${Number(data.market?.priceUsd || 0) < 0.01 ? Number(data.market?.priceUsd || 0).toExponential(2) : Number(data.market?.priceUsd || 0).toFixed(4)}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#FAF8F4] p-2.5">
-                <div className="text-[10px] text-[#7A7268]">LIQUIDITY</div>
-                <div className="mt-0.5 font-semibold text-[#161412]">
+              <div className="rounded-lg bg-[#FFF8F3] p-2.5">
+                <div className="text-[10px] text-[#7C5444]">LIQUIDITY</div>
+                <div className="mt-0.5 font-bold text-[#3B1F14]">
                   {fmtUsd(data.market?.totalReserveUsd)}
                 </div>
               </div>
-              <div className="rounded-lg bg-[#FAF8F4] p-2.5">
-                <div className="text-[10px] text-[#7A7268]">TOP-10 NON-LP</div>
-                <div className="mt-0.5 font-semibold text-[#161412]">
+              <div className="rounded-lg bg-[#FFF8F3] p-2.5">
+                <div className="text-[10px] text-[#7C5444]">TOP-10 NON-LP</div>
+                <div className="mt-0.5 font-bold text-[#3B1F14]">
                   {data.security?.top10ExclLpPct}%
                 </div>
               </div>
-              <div className="rounded-lg bg-[#FAF8F4] p-2.5">
-                <div className="text-[10px] text-[#7A7268]">GT SCORE</div>
-                <div className="mt-0.5 font-semibold text-[#0F766E]">
+              <div className="rounded-lg bg-[#FFF8F3] p-2.5">
+                <div className="text-[10px] text-[#7C5444]">GT SCORE</div>
+                <div className="mt-0.5 font-bold text-[#0F766E]">
                   {data.security?.gtScore ?? 'N/A'}
                 </div>
               </div>
             </div>
 
             {(data.assessment?.plainEnglishSummary || []).length > 0 && (
-              <ul className="space-y-1 text-xs leading-relaxed text-[#4A443D] list-disc pl-4">
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#6A4537]">
                 {data.assessment.plainEnglishSummary.slice(0, 3).map((line, idx) => (
                   <li key={idx}>{line}</li>
                 ))}
@@ -222,14 +214,13 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
           </div>
         )}
 
-        {/* Mandatory Embed Footer Attribution */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#ECE6DC] pt-2.5 text-[10px] text-[#7A7268]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0DCD0] pt-2.5 text-[10px] text-[#7C5444]">
           <span>Computed by Efua from live CoinGecko API data (not financial advice).</span>
           <a
             href="https://www.coingecko.com/en/api"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-[#0F766E] hover:underline"
+            className="inline-flex items-center gap-1 font-bold text-[#C2410C] hover:underline"
           >
             Data by CoinGecko API <ExternalLink className="h-2.5 w-2.5" />
           </a>
