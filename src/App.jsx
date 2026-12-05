@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BarChart3, Code2, Compass, Film, Sun } from 'lucide-react';
 import { api } from './lib/api.js';
+import { useLivePolling } from './lib/useLivePolling.js';
 import { AttributionFooter, CoinGeckoBadge } from './components/CoinGeckoAttribution.jsx';
 import { SurvivalObservatoryView } from './components/SurvivalObservatoryView.jsx';
 import { RotationRadarView } from './components/RotationRadarView.jsx';
@@ -38,32 +39,64 @@ function EfuaMainApp() {
 
   const [embedMint, setEmbedMint] = useState('');
   const [incomingBrief, setIncomingBrief] = useState(null);
+  const survivalReqRef = useRef(0);
+  const rotationReqRef = useRef(0);
 
-  const loadSurvival = async () => {
-    setSurvivalLoading(true);
-    setSurvivalError('');
+  const loadSurvival = async ({ silent = false } = {}) => {
+    const reqId = ++survivalReqRef.current;
+    if (!silent) {
+      setSurvivalLoading(true);
+      setSurvivalError('');
+    }
     try {
       const data = await api.getSurvival();
+      if (reqId !== survivalReqRef.current) return false;
       setSurvivalData(data);
+      if (!silent) survivalPoll.markUpdated();
+      return true;
     } catch (err) {
-      setSurvivalError(err.message || 'Failed to load launchpad survival cohorts.');
+      if (reqId !== survivalReqRef.current) return false;
+      if (!silent) setSurvivalError(err.message || 'Failed to load launchpad survival cohorts.');
+      return false;
     } finally {
-      setSurvivalLoading(false);
+      if (!silent && reqId === survivalReqRef.current) {
+        setSurvivalLoading(false);
+      }
     }
   };
 
-  const loadRotation = async () => {
-    setRotationLoading(true);
-    setRotationError('');
+  const loadRotation = async ({ silent = false } = {}) => {
+    const reqId = ++rotationReqRef.current;
+    if (!silent) {
+      setRotationLoading(true);
+      setRotationError('');
+    }
     try {
       const data = await api.getRotation();
+      if (reqId !== rotationReqRef.current) return false;
       setRotationData(data);
+      if (!silent) rotationPoll.markUpdated();
+      return true;
     } catch (err) {
-      setRotationError(err.message || 'Failed to load Solana sector rotation radar.');
+      if (reqId !== rotationReqRef.current) return false;
+      if (!silent) setRotationError(err.message || 'Failed to load Solana sector rotation radar.');
+      return false;
     } finally {
-      setRotationLoading(false);
+      if (!silent && reqId === rotationReqRef.current) {
+        setRotationLoading(false);
+      }
     }
   };
+
+  const survivalPoll = useLivePolling(() => loadSurvival({ silent: true }), {
+    intervalMs: 60_000,
+    enabled: activeTab === 'survival' && !survivalLoading,
+  });
+
+  const rotationPoll = useLivePolling(() => loadRotation({ silent: true }), {
+    intervalMs: 30_000,
+    enabled: activeTab === 'rotation' && !rotationLoading,
+  });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -173,7 +206,8 @@ function EfuaMainApp() {
             data={survivalData}
             loading={survivalLoading}
             error={survivalError}
-            onRefresh={loadSurvival}
+            livePoll={survivalPoll}
+            onRefresh={() => loadSurvival({ silent: false })}
             onOpenEmbedForMint={handleOpenEmbedForMint}
             onJumpToBroadcast={() => setActiveTab('broadcast')}
           />
@@ -184,7 +218,8 @@ function EfuaMainApp() {
             data={rotationData}
             loading={rotationLoading}
             error={rotationError}
-            onRefresh={loadRotation}
+            livePoll={rotationPoll}
+            onRefresh={() => loadRotation({ silent: false })}
             onOpenEmbedForMint={handleOpenEmbedForMint}
           />
         )}

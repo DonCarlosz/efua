@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BadgeCheck, ExternalLink, RefreshCw, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { useLivePolling } from '../lib/useLivePolling.js';
 import { CoinGeckoBadge } from './CoinGeckoAttribution.jsx';
 
 function fmtUsd(n) {
@@ -15,32 +16,45 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const reqIdRef = useRef(0);
+
+  const loadWidget = async ({ silent = false } = {}) => {
+    const reqId = ++reqIdRef.current;
+    if (!silent) {
+      setLoading(true);
+      setError('');
+      setData(null);
+    }
+
+    try {
+      let res;
+      if (type === 'survival') res = await api.getSurvival();
+      else if (type === 'rotation') res = await api.getRotation();
+      else if (type === 'token' && mint) res = await api.getEmbedToken(mint);
+      else throw new Error('Specify a valid Solana token mint address.');
+      if (reqId !== reqIdRef.current) return false;
+      setData(res);
+      if (!silent) livePoll.markUpdated();
+      return true;
+    } catch (err) {
+      if (reqId !== reqIdRef.current) return false;
+      if (!silent) setError(err.message || 'Failed to load live widget data.');
+      return false;
+    } finally {
+      if (!silent && reqId === reqIdRef.current) {
+        setLoading(false);
+      }
+    }
+  };
+
+  const livePoll = useLivePolling(() => loadWidget({ silent: true }), {
+    intervalMs: 45_000,
+    enabled: !loading && (type !== 'token' || Boolean(mint)),
+  });
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    setData(null);
-
-    const load = async () => {
-      try {
-        let res;
-        if (type === 'survival') res = await api.getSurvival();
-        else if (type === 'rotation') res = await api.getRotation();
-        else if (type === 'token' && mint) res = await api.getEmbedToken(mint);
-        else throw new Error('Specify a valid Solana token mint address.');
-        if (active) setData(res);
-      } catch (err) {
-        if (active) setError(err.message || 'Failed to load live widget data.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      active = false;
-    };
+    loadWidget({ silent: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, mint]);
 
   const wrapperClass = standalone
@@ -60,6 +74,10 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
                 : type === 'rotation'
                   ? 'Sector Rotation'
                   : 'Solana Token Card'}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E]/10 px-2 py-0.5 font-mono text-[9px] font-bold text-[#0F766E]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E] animate-pulse" />
+              {livePoll.isSyncing ? 'SYNCING' : 'AUTO-LIVE'}
             </span>
           </div>
           <CoinGeckoBadge compact />
@@ -210,6 +228,31 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
                   <li key={idx}>{line}</li>
                 ))}
               </ul>
+            )}
+
+            {data.siblingLinks && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[10px]">
+                {data.siblingLinks.talvoPayCheck && (
+                  <a
+                    href={data.siblingLinks.talvoPayCheck}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#F0DCD0] bg-[#FFF8F3] px-2.5 py-1 font-semibold text-[#0F766E] hover:border-[#0F766E]"
+                  >
+                    Check in Talvo <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                )}
+                {data.siblingLinks.nchedoAudit && (
+                  <a
+                    href={data.siblingLinks.nchedoAudit}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#F0DCD0] bg-[#FFF8F3] px-2.5 py-1 font-semibold text-[#C2410C] hover:border-[#C2410C]"
+                  >
+                    Audit in Nchedo <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                )}
+              </div>
             )}
           </div>
         )}

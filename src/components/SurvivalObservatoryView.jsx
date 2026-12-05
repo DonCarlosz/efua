@@ -8,6 +8,10 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
+import { LivePulseBar } from './LivePulseBar.jsx';
+
+const TALVO_BASE = (import.meta.env.VITE_TALVO_URL || 'http://localhost:4001').replace(/\/+$/, '');
+const NCHEDO_BASE = (import.meta.env.VITE_NCHEDO_URL || 'http://localhost:4002').replace(/\/+$/, '');
 
 function fmtUsd(n) {
   const v = Number(n || 0);
@@ -21,6 +25,7 @@ export function SurvivalObservatoryView({
   data,
   loading,
   error,
+  livePoll,
   onRefresh,
   onOpenEmbedForMint,
   onJumpToBroadcast,
@@ -75,6 +80,17 @@ export function SurvivalObservatoryView({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {livePoll && (
+              <LivePulseBar
+                label="Live Cohorts"
+                intervalSec={60}
+                isSyncing={livePoll.isSyncing}
+                paused={livePoll.paused}
+                secondsAgo={livePoll.secondsAgo}
+                onTogglePause={livePoll.togglePaused}
+                onRefreshNow={livePoll.triggerSync}
+              />
+            )}
             <button
               type="button"
               disabled={loading}
@@ -273,6 +289,18 @@ export function SurvivalObservatoryView({
                       <Code2 className="h-3 w-3" />
                       Embed
                     </button>
+                    {pool.baseTokenMint && (
+                      <a
+                        href={`${NCHEDO_BASE}/?mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Audit in Nchedo Firewall"
+                        className="inline-flex items-center gap-0.5 rounded-lg border border-[#F0DCD0] bg-white px-2 py-1 font-mono text-[10px] font-semibold text-[#0F766E] hover:border-[#0F766E]"
+                      >
+                        Nchedo
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    )}
                   </div>
                 </div>
               ))}
@@ -316,6 +344,18 @@ export function SurvivalObservatoryView({
                       <ShieldCheck className="h-3 w-3" />
                       Inspect
                     </button>
+                    {pool.baseTokenMint && (
+                      <a
+                        href={`${TALVO_BASE}/?tab=check&mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Check in Talvo Token Shield"
+                        className="inline-flex items-center gap-0.5 rounded-lg border border-[#F0DCD0] bg-white px-2 py-1 font-mono text-[10px] font-semibold text-[#0F766E] hover:border-[#0F766E]"
+                      >
+                        Talvo
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    )}
                   </div>
                 </div>
               ))}

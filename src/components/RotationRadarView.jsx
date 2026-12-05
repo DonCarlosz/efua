@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { LivePulseBar } from './LivePulseBar.jsx';
 
 function fmtUsd(n) {
   const v = Number(n || 0);
@@ -22,7 +23,7 @@ function fmtUsd(n) {
   return `$${Math.round(v)}`;
 }
 
-export function RotationRadarView({ data, loading, error, onRefresh, onOpenEmbedForMint }) {
+export function RotationRadarView({ data, loading, error, livePoll, onRefresh, onOpenEmbedForMint }) {
   const [thread, setThread] = useState(null);
   const [loadingThread, setLoadingThread] = useState(false);
   const [threadError, setThreadError] = useState('');
@@ -91,15 +92,28 @@ export function RotationRadarView({ data, loading, error, onRefresh, onOpenEmbed
                 : 'Live Crypto Sector Rotation'}
             </h2>
           </div>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2 text-xs font-semibold text-[#3B1F14] hover:border-[#C2410C] cursor-pointer"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Radar
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {livePoll && (
+              <LivePulseBar
+                label="Live Sector Radar"
+                intervalSec={30}
+                isSyncing={livePoll.isSyncing}
+                paused={livePoll.paused}
+                secondsAgo={livePoll.secondsAgo}
+                onTogglePause={livePoll.togglePaused}
+                onRefreshNow={livePoll.triggerSync}
+              />
+            )}
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onRefresh}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2 text-xs font-semibold text-[#3B1F14] hover:border-[#C2410C] cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh Radar
+            </button>
+          </div>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
