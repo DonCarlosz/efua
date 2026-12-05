@@ -18,6 +18,7 @@ import {
   loadLocalEnv,
 } from './qelvo/index.js';
 import { generateBroadcastStoryboard, generateResearchThread } from './broadcastDirector.js';
+import { STUDIO_VOICES, synthesizeBroadcastVoiceover } from './voiceEngine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -100,6 +101,7 @@ app.get('/api/config', (req, res) => {
     tagline: 'Solana Launchpad Survival Observatory, Sector Rotation Radar & Broadcast Studio',
     launchpads: SOLANA_LAUNCHPADS,
     embedTokenPresets: EMBED_TOKEN_PRESETS,
+    studioVoices: STUDIO_VOICES,
     attribution: COINGECKO_ATTRIBUTION,
     computedDisclaimer: getComputedFieldDisclaimer('Efua'),
   });
@@ -196,6 +198,19 @@ app.post('/api/broadcast/script', async (req, res) => {
     res.json(storyboard);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to generate broadcast storyboard.' });
+  }
+});
+
+app.post('/api/broadcast/voice', async (req, res) => {
+  try {
+    const { scenes = [], voiceName = 'Charon' } = req.body || {};
+    if (!Array.isArray(scenes) || scenes.length === 0) {
+      return res.status(400).json({ error: 'scenes array is required.' });
+    }
+    const voiceBundle = await synthesizeBroadcastVoiceover(scenes.slice(0, 8), { voiceName });
+    res.json(voiceBundle);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Studio voice synthesis failed.' });
   }
 });
 

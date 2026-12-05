@@ -36,4 +36,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  generateBroadcastVoice: (payload) =>
+    request('/api/broadcast/voice', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

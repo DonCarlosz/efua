@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
+  CheckCircle2,
   Download,
   Film,
+  Loader2,
+  Mic,
   Monitor,
   Pause,
   Play,
@@ -10,13 +13,19 @@ import {
   Smartphone,
   Sparkles,
   Terminal,
-  Volume2,
   VolumeX,
 } from 'lucide-react';
 import { api } from '../lib/api.js';
 
 const easeOutExpo = gsap.parseEase('expo.out');
 const easeOutCubic = gsap.parseEase('power3.out');
+
+const VOICE_OPTIONS = [
+  { id: 'Charon', label: 'Charon (News Anchor)' },
+  { id: 'Kore', label: 'Kore (Financial Host)' },
+  { id: 'Fenrir', label: 'Fenrir (Market Desk)' },
+  { id: 'none', label: 'No Voice (Silent Visual)' },
+];
 
 function wrapText(ctx, text, maxWidth) {
   const words = String(text || '').split(/\s+/).filter(Boolean);
@@ -33,6 +42,15 @@ function wrapText(ctx, text, maxWidth) {
   }
   if (current) lines.push(current);
   return lines;
+}
+
+function base64ToArrayBuffer(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
 }
 
 function drawBroadcastFrame(ctx, width, height, storyboard, elapsedSec) {
@@ -54,8 +72,8 @@ function drawBroadcastFrame(ctx, width, height, storyboard, elapsedSec) {
 
   const scene = scenes[sceneIndex];
   const dur = scene.durationSec || 6;
-  const enterT = Math.min(1, sceneElapsed / 0.9);
-  const exitT = sceneElapsed > dur - 0.45 ? Math.min(1, (sceneElapsed - (dur - 0.45)) / 0.45) : 0;
+  const enterT = Math.min(1, sceneElapsed / 0.75);
+  const exitT = sceneElapsed > dur - 0.35 ? Math.min(1, (sceneElapsed - (dur - 0.35)) / 0.35) : 0;
   const alpha = 1 - exitT * 0.85;
   const easeEnter = easeOutExpo(enterT);
   const isVertical = height > width;
@@ -125,7 +143,7 @@ function drawBroadcastFrame(ctx, width, height, storyboard, elapsedSec) {
   }
 
   ctx.globalAlpha = alpha;
-  const slideOffset = (1 - easeEnter) * 32;
+  const slideOffset = (1 - easeEnter) * 30;
 
   const kickerY = isVertical ? 132 : 118;
   ctx.fillStyle = accent;
@@ -278,26 +296,57 @@ export function BroadcastStudioView({ incomingBrief = null }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Studio Neural Voice state (Gemini 3.8 Flash TTS, baked into downloaded video & frame-synced!)
+  const [voiceName, setVoiceName] = useState('Charon');
+  const [voiceBundle, setVoiceBundle] = useState(null);
+  const [voiceLoading, setVoiceLoading] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+
   const [playing, setPlaying] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [voicePreview, setVoicePreview] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState('');
   const [downloadName, setDownloadName] = useState('');
 
   const canvasRef = useRef(null);
   const rafRef = useRef(null);
-  const startTimeRef = useRef(0);
-  const spokenSceneRef = useRef(-1);
+  const audioCtxRef = useRef(null);
+  const activeSourcesRef = useRef([]);
   const recorderRef = useRef(null);
 
   const width = aspect === '9:16' ? 720 : 1280;
   const height = aspect === '9:16' ? 1280 : 720;
 
+  const stopPlayback = () => {
+    setPlaying(false);
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    for (const src of activeSourcesRef.current) {
+      try {
+        src.stop();
+      } catch {
+        // already ended
+      }
+    }
+    activeSourcesRef.current = [];
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state === 'recording') {
+      recorderRef.current.stop();
+    }
+    setRecording(false);
+  };
+
   const generateScript = async (targetAspect = aspect) => {
+    stopPlayback();
     setLoading(true);
     setError('');
-    setPlaying(false);
+    setVoiceError('');
+    setVoiceBundle(null);
     setElapsedSec(0);
     setDownloadUrl('');
     try {
@@ -310,6 +359,45 @@ export function BroadcastStudioView({ incomingBrief = null }) {
       setError(err.message || 'Failed to generate broadcast storyboard.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const synthesizeStudioVoice = async (targetStoryboard = storyboard, targetVoice = voiceName) => {
+    if (!targetStoryboard?.scenes?.length || targetVoice === 'none') {
+      setVoiceBundle(null);
+      return null;
+    }
+    setVoiceLoading(true);
+    setVoiceError('');
+    try {
+      const bundle = await api.generateBroadcastVoice({
+        scenes: targetStoryboard.scenes.map((s) => ({ id: s.id, narration: s.narration })),
+        voiceName: targetVoice,
+      });
+
+      // Lock every scene's duration strictly to exact neural audio duration + 0.55s breath pause
+      const clipById = new Map((bundle.clips || []).map((c) => [c.id, c]));
+      const syncedScenes = targetStoryboard.scenes.map((sc) => {
+        const clip = clipById.get(sc.id);
+        return clip ? { ...sc, durationSec: clip.syncedDurationSec, audioDurationSec: clip.audioDurationSec } : sc;
+      });
+      const syncedTotal = Number(
+        syncedScenes.reduce((sum, s) => sum + (s.durationSec || 6), 0).toFixed(2)
+      );
+
+      const updatedStoryboard = {
+        ...targetStoryboard,
+        scenes: syncedScenes,
+        totalDurationSec: syncedTotal,
+      };
+      setStoryboard(updatedStoryboard);
+      setVoiceBundle(bundle);
+      return { bundle, updatedStoryboard };
+    } catch (err) {
+      setVoiceError(err.message || 'Studio voice unavailable right now. You can still preview or download in Silent Visual mode.');
+      return null;
+    } finally {
+      setVoiceLoading(false);
     }
   };
 
@@ -328,61 +416,123 @@ export function BroadcastStudioView({ incomingBrief = null }) {
 
   useEffect(() => {
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      stopPlayback();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const stopPlayback = () => {
-    setPlaying(false);
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-    if (recorderRef.current && recorderRef.current.state === 'recording') {
-      recorderRef.current.stop();
-    }
-    setRecording(false);
+  const handleVoiceSelect = (nextVoice) => {
+    stopPlayback();
+    setVoiceName(nextVoice);
+    setVoiceBundle(null);
+    setVoiceError('');
   };
 
-  const startPlayback = ({ record = false } = {}) => {
+  const startPlayback = async ({ record = false, startOffsetSec = 0 } = {}) => {
     if (!storyboard?.scenes?.length || !canvasRef.current) return;
     stopPlayback();
-
-    const totalDur = storyboard.totalDurationSec || 42;
-    spokenSceneRef.current = -1;
+    setError('');
     setDownloadUrl('');
 
+    let activeStoryboard = storyboard;
+    let activeVoice = voiceBundle;
+
+    // If a studio voice is chosen and not synthesized yet, generate & frame-sync it first!
+    if (voiceName !== 'none' && (!activeVoice || activeVoice.voiceName !== voiceName)) {
+      const res = await synthesizeStudioVoice(storyboard, voiceName);
+      if (res) {
+        activeVoice = res.bundle;
+        activeStoryboard = res.updatedStoryboard;
+      } else {
+        // Do not silently fall back to sloppy browser speech; let the user see the error or switch to Silent
+        return;
+      }
+    }
+
+    const totalDur = activeStoryboard.totalDurationSec || 42;
+    const seekFrom = record ? 0 : Math.min(Math.max(0, startOffsetSec), Math.max(0, totalDur - 0.2));
+
+    // Set up sample-accurate Web Audio timeline so preview AND recorded .webm stay 100% locked to visuals
+    const AC = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
+    let mediaDest = null;
+
+    if (voiceName !== 'none' && activeVoice?.clips?.length && AC) {
+      audioCtx = new AC();
+      audioCtxRef.current = audioCtx;
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+      if (record) {
+        mediaDest = audioCtx.createMediaStreamDestination();
+      }
+
+      const clipMap = new Map(activeVoice.clips.map((c) => [c.id, c]));
+      const decodedBuffers = await Promise.all(
+        activeStoryboard.scenes.map(async (sc) => {
+          const clip = clipMap.get(sc.id);
+          if (!clip?.audioBase64) return null;
+          return audioCtx.decodeAudioData(base64ToArrayBuffer(clip.audioBase64));
+        })
+      );
+
+      // Schedule every scene's studio voice WAV at its exact frame-synced timestamp
+      const baseAudioTime = audioCtx.currentTime + 0.08;
+      let cursor = 0;
+      const scheduled = [];
+
+      activeStoryboard.scenes.forEach((sc, idx) => {
+        const dur = sc.durationSec || 6;
+        const buf = decodedBuffers[idx];
+        const voiceStartInTimeline = cursor + 0.15;
+        const voiceEndInTimeline = voiceStartInTimeline + (buf ? buf.duration : 0);
+
+        if (buf && voiceEndInTimeline > seekFrom) {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          if (mediaDest) src.connect(mediaDest);
+
+          if (seekFrom <= voiceStartInTimeline) {
+            src.start(baseAudioTime + (voiceStartInTimeline - seekFrom));
+          } else {
+            const trimOffset = seekFrom - voiceStartInTimeline;
+            src.start(baseAudioTime, trimOffset);
+          }
+          scheduled.push(src);
+        }
+        cursor += dur;
+      });
+      activeSourcesRef.current = scheduled;
+    }
+
     if (record) {
       try {
         const stream = canvasRef.current.captureStream(30);
-        if (window.AudioContext || window.webkitAudioContext) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new AC();
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          const dest = audioCtx.createMediaStreamDestination();
-          osc.type = 'sine';
-          osc.frequency.value = 110;
-          gain.gain.value = 0.015;
-          osc.connect(gain);
-          gain.connect(dest);
-          osc.start();
-          dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+        if (mediaDest) {
+          mediaDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
         }
 
-        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-          ? 'video/webm;codecs=vp9'
-          : 'video/webm';
-        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_500_000 });
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+          ? 'video/webm;codecs=vp9,opus'
+          : MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+            ? 'video/webm;codecs=vp8,opus'
+            : 'video/webm';
+
+        const rec = new MediaRecorder(stream, {
+          mimeType: mime,
+          videoBitsPerSecond: 5_000_000,
+          audioBitsPerSecond: 128_000,
+        });
         const chunks = [];
         rec.ondataavailable = (e) => {
           if (e.data && e.data.size > 0) chunks.push(e.data);
         };
         rec.onstop = () => {
-          if (audioCtx) audioCtx.close().catch(() => {});
           const blob = new Blob(chunks, { type: mime });
           const url = URL.createObjectURL(blob);
-          const fname = `efua-solana-broadcast-${aspect.replace(':', 'x')}.webm`;
+          const suffix = voiceName === 'none' ? 'silent' : voiceName.toLowerCase();
+          const fname = `efua-solana-broadcast-${aspect.replace(':', 'x')}-${suffix}.webm`;
           setDownloadUrl(url);
           setDownloadName(fname);
           setRecording(false);
@@ -395,46 +545,37 @@ export function BroadcastStudioView({ incomingBrief = null }) {
         rec.start(250);
         setRecording(true);
       } catch (err) {
+        stopPlayback();
         setError(`Browser video recording unavailable here: ${err.message}. Use local CLI: npm run render:broadcast.`);
         return;
       }
     }
 
     setPlaying(true);
-    startTimeRef.current = performance.now();
+    const startAudioClock = audioCtx ? audioCtx.currentTime + 0.08 : null;
+    const startPerfClock = performance.now();
 
     const tick = (now) => {
-      const sec = (now - startTimeRef.current) / 1000;
-      if (sec >= totalDur) {
+      const elapsedSinceStart =
+        audioCtx && startAudioClock !== null
+          ? Math.max(0, audioCtx.currentTime - startAudioClock)
+          : (now - startPerfClock) / 1000;
+      const currentPos = seekFrom + elapsedSinceStart;
+
+      if (currentPos >= totalDur) {
         setElapsedSec(totalDur);
         setPlaying(false);
         if (recorderRef.current && recorderRef.current.state === 'recording') {
           recorderRef.current.stop();
         }
+        if (audioCtxRef.current) {
+          audioCtxRef.current.close().catch(() => {});
+          audioCtxRef.current = null;
+        }
         return;
       }
 
-      setElapsedSec(sec);
-
-      if (voicePreview && !record && window.speechSynthesis) {
-        let acc = 0;
-        let idx = 0;
-        for (let i = 0; i < storyboard.scenes.length; i++) {
-          if (sec < acc + storyboard.scenes[i].durationSec) {
-            idx = i;
-            break;
-          }
-          acc += storyboard.scenes[i].durationSec;
-        }
-        if (idx !== spokenSceneRef.current) {
-          spokenSceneRef.current = idx;
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(storyboard.scenes[idx].narration);
-          u.rate = 1.06;
-          window.speechSynthesis.speak(u);
-        }
-      }
-
+      setElapsedSec(currentPos);
       rafRef.current = requestAnimationFrame(tick);
     };
 
@@ -442,6 +583,7 @@ export function BroadcastStudioView({ incomingBrief = null }) {
   };
 
   const totalDur = storyboard?.totalDurationSec || 42;
+  const isVoiceReady = Boolean(voiceBundle && voiceBundle.voiceName === voiceName && voiceName !== 'none');
 
   return (
     <div className="space-y-6">
@@ -449,13 +591,13 @@ export function BroadcastStudioView({ incomingBrief = null }) {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F0DCD0] pb-4">
           <div>
             <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#C2410C]">
-              DUAL-MODE AUTOMATED BROADCAST VIDEO STUDIO ($0 CREDITS DEFAULT)
+              DUAL-MODE AUTOMATED BROADCAST VIDEO STUDIO · FRAME-SYNCED NEURAL VOICE
             </div>
             <h2 className="mt-1 font-editorial text-3xl text-[#3B1F14]">
               Turn Live Solana CoinGecko Cohorts Into Ready-to-Post Broadcast Video
             </h2>
             <p className="mt-1 text-xs text-[#7C5444]">
-              Mode 1 renders and downloads animated broadcast video directly in your browser (works live on Vercel and Render). Mode 2 exports local 1080p H.264 MP4 via FFmpeg CLI.
+              Every scene duration locks to the exact millisecond of its studio neural voiceover (Gemini 3.8 Flash TTS) and bakes directly into your downloaded video. Or switch to Silent Visual for clean voiceless motion graphics.
             </p>
           </div>
 
@@ -490,13 +632,72 @@ export function BroadcastStudioView({ incomingBrief = null }) {
             </button>
             <button
               type="button"
-              disabled={loading || recording}
+              disabled={loading || recording || voiceLoading}
               onClick={() => generateScript(aspect)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2 text-xs font-semibold text-[#3B1F14] hover:border-[#C2410C] disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Regenerate Script
             </button>
+          </div>
+        </div>
+
+        {/* Studio Voice Selector Strip */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3B1F14]">
+              {voiceName === 'none' ? (
+                <VolumeX className="h-4 w-4 text-[#7C5444]" />
+              ) : (
+                <Mic className="h-4 w-4 text-[#C2410C]" />
+              )}
+              Broadcast Audio:
+            </span>
+            {VOICE_OPTIONS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                disabled={recording || voiceLoading}
+                onClick={() => handleVoiceSelect(v.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  voiceName === v.id
+                    ? 'bg-[#3B1F14] text-white'
+                    : 'border border-[#F0DCD0] bg-white text-[#6A4537] hover:border-[#C2410C]'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {voiceName !== 'none' && (
+              isVoiceReady ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E]/15 px-3 py-1 font-mono text-[11px] font-bold text-[#0F766E]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Frame-Synced ({totalDur}s · {voiceBundle.model})
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={voiceLoading || !storyboard}
+                  onClick={() => synthesizeStudioVoice()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#F59E0B] px-3 py-1.5 text-xs font-bold text-[#3B1F14] transition hover:bg-[#D97706] hover:text-white disabled:opacity-50 cursor-pointer"
+                >
+                  {voiceLoading ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Synthesizing 6 Studio Scenes...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Sync Studio Voice Now
+                    </>
+                  )}
+                </button>
+              )
+            )}
           </div>
         </div>
 
@@ -507,9 +708,9 @@ export function BroadcastStudioView({ incomingBrief = null }) {
           </div>
         )}
 
-        {error && (
-          <div className="mt-4 rounded-xl bg-[#C2410C]/10 p-3.5 text-xs text-[#9A3412]">
-            {error}
+        {(error || voiceError) && (
+          <div className="mt-4 rounded-xl bg-[#C2410C]/10 p-3.5 text-xs font-medium text-[#9A3412]">
+            {error || voiceError}
           </div>
         )}
 
@@ -567,40 +768,33 @@ export function BroadcastStudioView({ incomingBrief = null }) {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => startPlayback({ record: false })}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#3B1F14] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#522D1E] cursor-pointer"
+                      disabled={voiceLoading}
+                      onClick={() => startPlayback({ record: false, startOffsetSec: elapsedSec >= totalDur - 0.3 ? 0 : elapsedSec })}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#3B1F14] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#522D1E] disabled:opacity-50 cursor-pointer"
                     >
-                      <Play className="h-3.5 w-3.5" />
-                      Preview Broadcast ({totalDur}s)
+                      {voiceLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                      {voiceLoading
+                        ? 'Syncing Studio Voice...'
+                        : voiceName === 'none'
+                          ? `Preview Silent Visual (${totalDur}s)`
+                          : `Preview With ${voiceName} Voice (${totalDur}s)`}
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    onClick={() => setVoicePreview((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold cursor-pointer ${
-                      voicePreview
-                        ? 'border-[#C2410C] bg-[#FFF1E6] text-[#C2410C]'
-                        : 'border-[#F0DCD0] bg-[#FFF8F3] text-[#6A4537]'
-                    }`}
-                    title="Uses free built-in browser speechSynthesis ($0 cost)"
-                  >
-                    {voicePreview ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                    {voicePreview ? 'Free Browser Voice: ON' : 'Voice Preview: OFF'}
-                  </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    disabled={recording}
-                    onClick={() => startPlayback({ record: true })}
+                    disabled={recording || voiceLoading}
+                    onClick={() => startPlayback({ record: true, startOffsetSec: 0 })}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#C2410C] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#9A3412] disabled:opacity-60 cursor-pointer"
                   >
                     <Film className="h-3.5 w-3.5" />
                     {recording
-                      ? `Recording Live Canvas (${Math.round((elapsedSec / totalDur) * 100)}%)...`
-                      : `Record & Download ${aspect} Video (.webm)`}
+                      ? `Recording Synced Video (${Math.round((elapsedSec / totalDur) * 100)}%)...`
+                      : voiceName === 'none'
+                        ? `Download ${aspect} Silent Video (.webm)`
+                        : `Record & Download ${aspect} With ${voiceName} Audio (.webm)`}
                   </button>
 
                   {downloadUrl && (
@@ -642,12 +836,14 @@ export function BroadcastStudioView({ incomingBrief = null }) {
                     const offset = storyboard.scenes
                       .slice(0, idx)
                       .reduce((s, x) => s + (x.durationSec || 6), 0);
-                    setElapsedSec(offset + 1.2);
+                    setElapsedSec(offset);
                   }}
                   className="rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] p-3.5 text-left transition hover:border-[#C2410C] cursor-pointer"
                 >
                   <div className="flex items-center justify-between font-mono text-[10px] font-bold text-[#C2410C]">
-                    <span>SCENE {idx + 1} · {sc.durationSec}s</span>
+                    <span>
+                      SCENE {idx + 1} · {sc.durationSec}s{sc.audioDurationSec ? ` (voice ${sc.audioDurationSec}s)` : ''}
+                    </span>
                     <span className="text-[#0F766E]">{(sc.citationIds || []).map((c) => `[${c}]`).join(' ')}</span>
                   </div>
                   <div className="mt-1 text-xs font-bold text-[#3B1F14]">{sc.headline}</div>
@@ -665,20 +861,20 @@ export function BroadcastStudioView({ incomingBrief = null }) {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-[#6A4537]">
-              Want a studio-grade H.264 1080p <code>.mp4</code> rendered locally via FFmpeg? Run Efua&apos;s local renderer directly from the repository:
+              Render a broadcast-grade H.264 1080p <code>.mp4</code> locally via FFmpeg with frame-locked Gemini 3.8 studio voice (or silent visual):
             </p>
             <pre className="overflow-x-auto rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] p-3.5 font-mono text-[11px] leading-relaxed text-[#3B1F14]">
-{`# Landscape 1080p MP4 ($0 default audio)
+{`# 1080p MP4 with synced Charon studio voice
 npm run render:broadcast
 
-# Vertical 9:16 Reels/Shorts MP4
-npm run render:broadcast -- --aspect=9:16
+# 9:16 Reels/Shorts with Kore host voice
+npm run render:broadcast -- --aspect=9:16 --voice=Kore
 
-# Opt-in ElevenLabs voiceover ONLY if key set
-npm run render:broadcast -- --voice=elevenlabs`}
+# Clean silent motion-graphic MP4
+npm run render:broadcast -- --voice=none`}
             </pre>
             <p className="text-[11px] text-[#7C5444]">
-              ElevenLabs is strictly opt-in and never spends credits unless both <code>--voice=elevenlabs</code> and <code>ELEVENLABS_API_KEY</code> are explicitly supplied.
+              Uses your existing Gemini API key for neural voiceovers (zero ElevenLabs credits required).
             </p>
           </section>
         </div>
