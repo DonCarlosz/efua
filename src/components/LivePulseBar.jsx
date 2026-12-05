@@ -1,60 +1,13 @@
 import React from 'react';
-import { Pause, Play, RefreshCw } from 'lucide-react';
 
-function formatAgo(secondsAgo) {
-  if (secondsAgo === null || secondsAgo === undefined) return 'Loading...';
-  if (secondsAgo < 2) return 'Updated just now';
-  if (secondsAgo < 60) return `Updated ${secondsAgo}s ago`;
-  return `Updated ${Math.floor(secondsAgo / 60)}m ${secondsAgo % 60}s ago`;
-}
-
-export function LivePulseBar({
-  label = 'Live Observatory Feed',
-  intervalSec = 60,
-  isSyncing = false,
-  paused = false,
-  secondsAgo = null,
-  onTogglePause,
-  onRefreshNow,
-}) {
+export function LivePulseBar() {
   return (
-    <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#F0DCD0] bg-[#FFF8F3] px-3 py-1 text-[11px] text-[#7C5444]">
-      <span className="inline-flex items-center gap-1.5 font-semibold text-[#3B1F14]">
-        <span className="relative flex h-2 w-2">
-          {!paused && (
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0F766E] opacity-60" />
-          )}
-          <span
-            className={`relative inline-flex h-2 w-2 rounded-full ${
-              paused ? 'bg-[#F59E0B]' : 'bg-[#0F766E]'
-            }`}
-          />
-        </span>
-        <span>{paused ? 'Auto-Sync Paused' : label}</span>
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0DCD0] bg-[#FFF8F3] px-2.5 py-1 text-[11px] font-semibold text-[#3B1F14]">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0F766E] opacity-65" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0F766E]" />
       </span>
-      <span className="text-[#F0DCD0]">|</span>
-      <span className="font-mono text-[10px] text-[#7C5444] tabular-nums">
-        {isSyncing ? 'Syncing live data...' : `${formatAgo(secondsAgo)} · ${intervalSec}s`}
-      </span>
-      <div className="flex items-center gap-1 pl-0.5">
-        <button
-          type="button"
-          onClick={onRefreshNow}
-          disabled={isSyncing}
-          title="Refresh live data now"
-          className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#F0DCD0] bg-white text-[#C2410C] transition hover:border-[#C2410C] disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className={`h-2.5 w-2.5 ${isSyncing ? 'animate-spin' : ''}`} />
-        </button>
-        <button
-          type="button"
-          onClick={onTogglePause}
-          title={paused ? 'Resume live background updates' : 'Pause live background updates'}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#F0DCD0] bg-white text-[#7C5444] transition hover:border-[#C2410C] hover:text-[#3B1F14] cursor-pointer"
-        >
-          {paused ? <Play className="h-2.5 w-2.5" /> : <Pause className="h-2.5 w-2.5" />}
-        </button>
-      </div>
-    </div>
+      Live
+    </span>
   );
 }

@@ -76,13 +76,12 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
                   ? 'Sector Rotation'
                   : 'Solana Token Card'}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E]/10 px-2 py-0.5 font-mono text-[9px] font-bold text-[#0F766E] tabular-nums">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E] animate-pulse" />
-              {livePoll.isSyncing
-                ? 'SYNCING'
-                : livePoll.secondsAgo != null
-                  ? `AUTO-LIVE · ${livePoll.secondsAgo}s`
-                  : 'AUTO-LIVE'}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E]/10 px-2 py-0.5 text-[10px] font-semibold text-[#0F766E]">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0F766E] opacity-65" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#0F766E]" />
+              </span>
+              Live
             </span>
           </div>
           <CoinGeckoBadge compact />
