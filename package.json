@@ -1,0 +1,35 @@
+{
+  "name": "efua-observatory",
+  "version": "1.0.0",
+  "description": "Efua (Esan: Light / Clarity) — Live Solana Launchpad Survival Observatory, Sector Rotation Radar, Writer Embed Studio, and Dual-Mode Automated Broadcast Video Studio powered by CoinGecko API.",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c green,yellow \"node --watch server/index.js\" \"vite\"",
+    "dev:server": "node --watch server/index.js",
+    "dev:client": "vite",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "render:broadcast": "node scripts/render-broadcast.mjs",
+    "audit:secrets": "node scripts/audit-secrets.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "gsap": "^3.12.7",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "rollup": "npm:@rollup/wasm-node@^4.70.0",
+    "tailwindcss": "^4.0.0",
+    "vite": "^6.0.7"
+  },
+  "overrides": {
+    "rollup": "$rollup"
+  },
+  "license": "MIT"
+}
