@@ -29,16 +29,9 @@ It turns live **CoinGecko Pro API** on-chain and market data into an editorial W
 
 ---
 
-## Screenshots
+## Screenshot
 
-### 6-Launchpad Solana Survival & Liquidity Mortality Observatory
 ![Efua Solana Launchpad Survival Observatory](./docs/screenshots/observatory-survival.png)
-
-### Live Writer Embed Studio (1-Line Auto-Updating `<iframe>` & External CodePen Test)
-![Efua Live Writer Embed Studio](./docs/screenshots/embed-studio.png)
-
-### Dual-Mode 60s Automated Broadcast Video Studio (Frame-Synced Gemini 3.8 Neural Voiceover)
-![Efua Dual-Mode Broadcast Video Studio](./docs/screenshots/broadcast-studio.png)
 
 ---
 
