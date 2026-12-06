@@ -33,17 +33,34 @@ export function EmbedStudioView({ presets = [], initialWidgetType = 'survival', 
     onStateChange?.({ widgetType: 'token', mint: nextMint });
   };
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://efua.vercel.app';
+  const hostedOrigin = 'https://efua-solana-observatory.onrender.com';
+  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : hostedOrigin;
+  const isLocalOrigin = /localhost|127\.0\.0\.1/i.test(currentOrigin);
+  const publicEmbedOrigin = isLocalOrigin ? hostedOrigin : currentOrigin;
+
   const embedPath =
     widgetType === 'survival'
       ? '/embed/survival'
       : widgetType === 'rotation'
         ? '/embed/rotation'
         : `/embed/token/${encodeURIComponent(activeMint)}`;
-  const embedUrl = `${origin}${embedPath}`;
-  const iframeSnippet = `<iframe src="${embedUrl}" width="100%" height="${
-    widgetType === 'token' ? 370 : 420
-  }" style="border:0;border-radius:16px;overflow:hidden;" loading="lazy" title="Efua Live Solana Widget | Data by CoinGecko API"></iframe>`;
+  const embedUrl = `${publicEmbedOrigin}${embedPath}`;
+  const iframeHeight = widgetType === 'token' ? 370 : 420;
+  const iframeSnippet = `<iframe src="${embedUrl}" width="100%" height="${iframeHeight}" style="border:0;border-radius:16px;overflow:hidden;" loading="lazy" title="Efua Live Solana Widget | Data by CoinGecko API"></iframe>`;
+
+  const codepenData = JSON.stringify({
+    title: 'Efua Live Solana Newsletter Embed Demo (Data by CoinGecko API)',
+    description: 'External newsletter page rendering a live auto-updating Efua Solana iframe widget.',
+    html: `<main style="max-width:760px;margin:32px auto;padding:0 16px;font-family:Georgia,serif;color:#2b1810;line-height:1.6;">
+  <p style="font-family:monospace;font-size:12px;letter-spacing:0.08em;color:#c2410c;text-transform:uppercase;margin:0 0 6px;">Sample External Substack / Research Post</p>
+  <h1 style="margin:0 0 10px;font-size:30px;">Live Solana On-Chain Data Embedded Directly Inside an Article</h1>
+  <p style="margin:0 0 20px;font-family:system-ui,sans-serif;font-size:14px;color:#6a4537;">
+    This external page embeds Efua&apos;s live widget via a single iframe tag. Every metric updates automatically from live CoinGecko API data with zero API keys exposed in the browser.
+  </p>
+  ${iframeSnippet}
+</main>`,
+    css: 'body { background: #fffaf6; margin: 0; }',
+  });
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(iframeSnippet);
@@ -169,8 +186,19 @@ export function EmbedStudioView({ presets = [], initialWidgetType = 'survival', 
             {iframeSnippet}
           </pre>
 
+          <form action="https://codepen.io/pen/define" method="POST" target="_blank" className="pt-1">
+            <input type="hidden" name="data" value={codepenData} />
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#C2410C]/40 bg-[#FFF1E6] px-4 py-2.5 text-xs font-bold text-[#C2410C] transition hover:bg-[#C2410C] hover:text-white cursor-pointer"
+            >
+              Test Live Embed on External Page (CodePen)
+              <ExternalLink className="h-3.5 w-3.5" />
+            </button>
+          </form>
+
           <p className="text-xs leading-relaxed text-[#7C5444]">
-            Works in Ghost, Notion, Substack custom HTML blocks, Webflow, and any Markdown blog. Renders directly from live CoinGecko API data with zero API keys exposed in the browser.
+            Works in Ghost, Notion, Substack custom HTML blocks, Webflow, and any Markdown blog. Uses Efua&apos;s public HTTPS embed URL so live widgets render cleanly on third-party websites with zero API keys exposed.
           </p>
         </div>
       </div>
