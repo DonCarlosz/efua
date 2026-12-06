@@ -99,6 +99,40 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Lightweight 45s snapshot cache so Broadcast Script & X Threads reuse live observatory data instantaneously
+let survivalSnap = { data: null, expiresAt: 0, inflight: null };
+let rotationSnap = { data: null, expiresAt: 0, inflight: null };
+
+async function getSurvivalSnapshot() {
+  if (survivalSnap.data && Date.now() < survivalSnap.expiresAt) return survivalSnap.data;
+  if (survivalSnap.inflight) return survivalSnap.inflight;
+  survivalSnap.inflight = analyzeLaunchpadSurvival(cg, { appName: 'Efua' })
+    .then((data) => {
+      survivalSnap = { data, expiresAt: Date.now() + 45_000, inflight: null };
+      return data;
+    })
+    .catch((err) => {
+      survivalSnap.inflight = null;
+      throw err;
+    });
+  return survivalSnap.inflight;
+}
+
+async function getRotationSnapshot() {
+  if (rotationSnap.data && Date.now() < rotationSnap.expiresAt) return rotationSnap.data;
+  if (rotationSnap.inflight) return rotationSnap.inflight;
+  rotationSnap.inflight = analyzeNarrativeRotation(cg, { appName: 'Efua' })
+    .then((data) => {
+      rotationSnap = { data, expiresAt: Date.now() + 30_000, inflight: null };
+      return data;
+    })
+    .catch((err) => {
+      rotationSnap.inflight = null;
+      throw err;
+    });
+  return rotationSnap.inflight;
+}
+
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'Efua',
@@ -107,8 +141,8 @@ app.get('/api/config', (req, res) => {
     embedTokenPresets: EMBED_TOKEN_PRESETS,
     studioVoices: STUDIO_VOICES,
     siblingUrls: {
-      talvo: (process.env.TALVO_PUBLIC_URL || 'http://localhost:4001').replace(/\/+$/, ''),
-      nchedo: (process.env.NCHEDO_PUBLIC_URL || 'http://localhost:4002').replace(/\/+$/, ''),
+      talvo: (process.env.TALVO_PUBLIC_URL || 'https://talvo-pay.onrender.com').replace(/\/+$/, ''),
+      nchedo: (process.env.NCHEDO_PUBLIC_URL || 'https://nchedo-solana-agent.onrender.com').replace(/\/+$/, ''),
     },
     attribution: COINGECKO_ATTRIBUTION,
     computedDisclaimer: getComputedFieldDisclaimer('Efua'),
@@ -117,7 +151,7 @@ app.get('/api/config', (req, res) => {
 
 app.get('/api/survival', async (req, res) => {
   try {
-    const data = await analyzeLaunchpadSurvival(cg, { appName: 'Efua' });
+    const data = await getSurvivalSnapshot();
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to compute launchpad survival cohorts.' });
@@ -127,7 +161,7 @@ app.get('/api/survival', async (req, res) => {
 // Public empirical benchmarks endpoint consumed by sibling apps (Talvo / Nchedo) or community builders
 app.get('/api/public/benchmarks', async (req, res) => {
   try {
-    const data = await analyzeLaunchpadSurvival(cg, { appName: 'Efua' });
+    const data = await getSurvivalSnapshot();
     res.json({
       source: 'Efua Live Solana Launchpad Observatory',
       attribution: COINGECKO_ATTRIBUTION,
@@ -150,7 +184,7 @@ app.get('/api/public/benchmarks', async (req, res) => {
 
 app.get('/api/rotation', async (req, res) => {
   try {
-    const data = await analyzeNarrativeRotation(cg, { appName: 'Efua' });
+    const data = await getRotationSnapshot();
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to load Solana sector rotation radar.' });
@@ -189,7 +223,8 @@ app.post('/api/brief/decode', (req, res) => {
 app.post('/api/editorial/thread', studioAiLimiter, async (req, res) => {
   try {
     const byok = extractSafeByok(req.body?.byok || null);
-    const data = await generateResearchThread(cg, { byok });
+    const [cachedSurvival, cachedRotation] = await Promise.all([getSurvivalSnapshot(), getRotationSnapshot()]);
+    const data = await generateResearchThread(cg, { byok, cachedSurvival, cachedRotation });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to generate cited research thread.' });
@@ -200,10 +235,13 @@ app.post('/api/broadcast/script', studioAiLimiter, async (req, res) => {
   try {
     const { aspect = '16:9', encodedBrief = null, brief = null, byok = null } = req.body || {};
     const incomingBrief = brief || (encodedBrief ? decodeEvidenceBrief(encodedBrief) : null);
+    const [cachedSurvival, cachedRotation] = await Promise.all([getSurvivalSnapshot(), getRotationSnapshot()]);
     const storyboard = await generateBroadcastStoryboard(cg, {
       incomingBrief,
       aspect: aspect === '9:16' ? '9:16' : '16:9',
       byok: extractSafeByok(byok),
+      cachedSurvival,
+      cachedRotation,
     });
     res.json(storyboard);
   } catch (err) {

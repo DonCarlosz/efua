@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BarChart3, Code2, Compass, Film, Sun } from 'lucide-react';
+import { BarChart3, Code2, Compass, Film, Menu, X } from 'lucide-react';
 import { api } from './lib/api.js';
 import { useLivePolling } from './lib/useLivePolling.js';
 import { parseEfuaRoute, syncEfuaUrl } from './lib/router.js';
@@ -50,6 +50,7 @@ function EfuaMainApp() {
   const [incomingBrief, setIncomingBrief] = useState(null);
   const [cachedStoryboard, setCachedStoryboard] = useState(null);
   const [cachedVoiceBundle, setCachedVoiceBundle] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const survivalReqRef = useRef(0);
   const rotationReqRef = useRef(0);
@@ -171,6 +172,7 @@ function EfuaMainApp() {
   }, []);
 
   const navigateToTab = (nextTab) => {
+    setMobileMenuOpen(false);
     setActiveTab(nextTab);
     syncEfuaUrl({
       tab: nextTab,
@@ -181,6 +183,16 @@ function EfuaMainApp() {
       voice: broadcastVoice,
       brief: encodedBrief,
     });
+  };
+
+  const handleLogoHome = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    setActiveTab('survival');
+    setSelectedDexId('');
+    syncEfuaUrl({ tab: 'survival', dex: '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectDex = (nextDex) => {
@@ -210,52 +222,34 @@ function EfuaMainApp() {
   };
 
   const tabs = [
-    { id: 'survival', label: 'Launchpad Survival Observatory', icon: BarChart3 },
-    { id: 'rotation', label: 'Sector Rotation & X Threads', icon: Compass },
-    { id: 'embeds', label: 'Live Writer Embed Studio', icon: Code2 },
-    { id: 'broadcast', label: '60s Broadcast Video Studio', icon: Film },
+    { id: 'survival', label: 'Survival', fullLabel: 'Launchpad Survival Observatory', icon: BarChart3 },
+    { id: 'rotation', label: 'Rotation', fullLabel: 'Sector Rotation & X Threads', icon: Compass },
+    { id: 'embeds', label: 'Embeds', fullLabel: 'Live Writer Embed Studio', icon: Code2 },
+    { id: 'broadcast', label: 'Broadcast', fullLabel: '60s Broadcast Video Studio', icon: Film },
   ];
 
-  const todayLabel = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFF8F3] text-[#3B1F14]">
-      {/* Warm Sunset Editorial Broadsheet Masthead */}
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-[#FFF8F3] text-[#3B1F14]">
+      {/* Compact Warm Sunset Editorial Masthead */}
       <header className="sticky top-0 z-30 border-b border-[#F0DCD0] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-4 sm:px-6 lg:px-10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <img src="/efua-icon.svg" alt="Efua Sunburst" className="h-9 w-9 rounded-xl shadow-xs" />
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="font-editorial text-3xl leading-none tracking-tight text-[#3B1F14]">
-                    Efua
-                  </h1>
-                  <span className="rounded-full border border-[#F59E0B]/40 bg-[#FFF1E6] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#C2410C]">
-                    ESAN: LIGHT · CLARITY
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[11px] text-[#7C5444]">
-                  Solana Launchpad Survival Observatory · Writer Embeds · Automated Broadcast Studio
-                </p>
-              </div>
-            </div>
+        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3.5 sm:h-16 sm:px-6 lg:px-10">
+          <a
+            href="/survival"
+            onClick={handleLogoHome}
+            className="group flex shrink-0 items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
+            title="Return to Efua Survival Observatory"
+          >
+            <img
+              src="/efua-icon.svg"
+              alt="Efua"
+              className="h-8 w-8 rounded-lg shadow-2xs transition-transform group-hover:scale-[1.03] sm:h-9 sm:w-9"
+            />
+            <span className="font-editorial text-[26px] leading-none tracking-tight text-[#3B1F14] sm:text-3xl">
+              Efua
+            </span>
+          </a>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="hidden items-center gap-1.5 font-mono text-[11px] text-[#7C5444] md:inline-flex">
-                <Sun className="h-3.5 w-3.5 text-[#F59E0B]" />
-                {todayLabel}
-              </span>
-              <CoinGeckoBadge />
-            </div>
-          </div>
-
-          <nav className="editorial-rule mt-4 flex flex-wrap items-center gap-2 py-2.5">
+          <nav className="hidden items-center rounded-2xl border border-[#F0DCD0] bg-[#FFF8F3] p-1 lg:flex">
             {tabs.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.id;
@@ -264,10 +258,10 @@ function EfuaMainApp() {
                   key={t.id}
                   type="button"
                   onClick={() => navigateToTab(t.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
                     active
                       ? 'bg-[#C2410C] text-white shadow-xs'
-                      : 'text-[#6A4537] hover:bg-[#FFF1E6] hover:text-[#3B1F14]'
+                      : 'text-[#6A4537] hover:bg-white hover:text-[#3B1F14]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -276,10 +270,57 @@ function EfuaMainApp() {
               );
             })}
           </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden sm:block">
+              <CoinGeckoBadge compact />
+            </div>
+
+            <button
+              type="button"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#F0DCD0] bg-white text-[#3B1F14] transition hover:border-[#C2410C] lg:hidden cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
+
+        {/* Clean Collapsible Mobile Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-[#F0DCD0] bg-white px-3.5 py-3 shadow-sm lg:hidden">
+            <nav className="grid grid-cols-1 gap-1.5">
+              {tabs.map((t) => {
+                const Icon = t.icon;
+                const active = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => navigateToTab(t.id)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-[#C2410C] text-white'
+                        : 'bg-[#FFF8F3] text-[#6A4537] hover:bg-[#FFF1E6]'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {t.fullLabel}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-3 flex items-center justify-end border-t border-[#F0DCD0] pt-3 sm:hidden">
+              <CoinGeckoBadge compact />
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 sm:px-6 lg:px-10">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pt-4 sm:px-6 sm:pt-6 lg:px-10">
         {activeTab === 'survival' && (
           <SurvivalObservatoryView
             data={survivalData}

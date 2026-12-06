@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import { LivePulseBar } from './LivePulseBar.jsx';
 
-const TALVO_BASE = (import.meta.env.VITE_TALVO_URL || 'http://localhost:4001').replace(/\/+$/, '');
-const NCHEDO_BASE = (import.meta.env.VITE_NCHEDO_URL || 'http://localhost:4002').replace(/\/+$/, '');
+const TALVO_BASE = (import.meta.env.VITE_TALVO_URL || 'https://talvo-pay.onrender.com').replace(/\/+$/, '');
+const NCHEDO_BASE = (import.meta.env.VITE_NCHEDO_URL || 'https://nchedo-solana-agent.onrender.com').replace(/\/+$/, '');
 
 function fmtUsd(n) {
   const v = Number(n || 0);
@@ -261,9 +261,9 @@ export function SurvivalObservatoryView({
       {/* Selected Launchpad Drilldown */}
       {activeLp && (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="paper-card rounded-2xl p-5">
-            <div className="flex items-center justify-between border-b border-[#F0DCD0] pb-2.5">
-              <h4 className="font-editorial text-2xl text-[#3B1F14]">
+          <div className="paper-card rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0DCD0] pb-2.5">
+              <h4 className="font-editorial text-xl text-[#3B1F14] sm:text-2xl">
                 {activeLp.name}: Top 7d+ Active Survivors
               </h4>
               <span className="font-mono text-[10px] font-bold text-[#0F766E]">SORTED BY 24H VOL</span>
@@ -272,7 +272,7 @@ export function SurvivalObservatoryView({
               {(activeLp.topSurvivors || []).map((pool) => (
                 <div
                   key={pool.poolAddress}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2.5 text-xs"
+                  className="flex flex-col gap-2 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-bold text-[#3B1F14]">{pool.name}</div>
@@ -300,7 +300,7 @@ export function SurvivalObservatoryView({
                     </button>
                     {pool.baseTokenMint && (
                       <a
-                        href={`${nchedoBase}/?mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                        href={`${nchedoBase}/firewall?out=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
                         target="_blank"
                         rel="noreferrer"
                         title="Audit in Nchedo Firewall"
@@ -316,9 +316,9 @@ export function SurvivalObservatoryView({
             </div>
           </div>
 
-          <div className="paper-card rounded-2xl p-5">
-            <div className="flex items-center justify-between border-b border-[#F0DCD0] pb-2.5">
-              <h4 className="font-editorial text-2xl text-[#3B1F14]">
+          <div className="paper-card rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0DCD0] pb-2.5">
+              <h4 className="font-editorial text-xl text-[#3B1F14] sm:text-2xl">
                 {activeLp.name}: Newest Cohort Launches
               </h4>
               <span className="font-mono text-[10px] font-bold text-[#C2410C]">REAL-TIME LAUNCHES</span>
@@ -327,7 +327,7 @@ export function SurvivalObservatoryView({
               {(activeLp.newestLaunches || []).map((pool) => (
                 <div
                   key={pool.poolAddress}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2.5 text-xs"
+                  className="flex flex-col gap-2 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-bold text-[#3B1F14]">{pool.name}</div>
@@ -355,7 +355,7 @@ export function SurvivalObservatoryView({
                     </button>
                     {pool.baseTokenMint && (
                       <a
-                        href={`${talvoBase}/?checkMint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                        href={`${talvoBase}/check?mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
                         target="_blank"
                         rel="noreferrer"
                         title="Check in Talvo Token Shield"

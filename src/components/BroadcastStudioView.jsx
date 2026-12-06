@@ -616,13 +616,13 @@ export function BroadcastStudioView({
 
   return (
     <div className="space-y-6">
-      <section className="paper-card rounded-2xl p-6">
+      <section className="paper-card rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F0DCD0] pb-4">
-          <div>
+          <div className="min-w-0">
             <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#C2410C]">
               DUAL-MODE AUTOMATED BROADCAST VIDEO STUDIO · FRAME-SYNCED NEURAL VOICE
             </div>
-            <h2 className="mt-1 font-editorial text-3xl text-[#3B1F14]">
+            <h2 className="mt-1 font-editorial text-2xl text-[#3B1F14] sm:text-3xl">
               Turn Live Solana CoinGecko Cohorts Into Ready-to-Post Broadcast Video
             </h2>
             <p className="mt-1 text-xs text-[#7C5444]">
@@ -667,8 +667,8 @@ export function BroadcastStudioView({
               onClick={() => generateScript(aspect)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0DCD0] bg-[#FFF8F3] px-3.5 py-2 text-xs font-semibold text-[#3B1F14] hover:border-[#C2410C] disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Regenerate Script
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#C2410C]' : ''}`} />
+              {loading ? 'Regenerating...' : 'Regenerate Script'}
             </button>
           </div>
         </div>

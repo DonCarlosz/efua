@@ -1,6 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#C2410C" />
-  <circle cx="32" cy="32" r="10" fill="#F59E0B" />
-  <path d="M32 10V18M32 46V54M10 32H18M46 32H54M16.5 16.5L22.2 22.2M41.8 41.8L47.5 47.5M47.5 16.5L41.8 22.2M22.2 41.8L16.5 47.5" stroke="#FFF8F3" stroke-width="3" stroke-linecap="round" />
-  <circle cx="32" cy="32" r="4" fill="#FFF8F3" />
+  <defs>
+    <linearGradient id="efuaBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A3412"/>
+      <stop offset="52%" stop-color="#C2410C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="efuaOrb" x1="20" y1="14" x2="44" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="55%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="efuaBar" x1="15" y1="36" x2="49" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF8F3"/>
+      <stop offset="100%" stop-color="#FFEDD5"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#efuaBg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Sculpted Editorial Rising Sun Horizon -->
+  <path d="M18.5 34.5C18.5 27.044 24.544 21 32 21C39.456 21 45.5 27.044 45.5 34.5H18.5Z" fill="url(#efuaOrb)"/>
+  <!-- Editorial Aperture Halo Arc -->
+  <path d="M14.5 34.5C14.5 24.835 22.335 17 32 17C41.665 17 49.5 24.835 49.5 34.5" stroke="#FFF8F3" stroke-opacity="0.38" stroke-width="1.75" stroke-linecap="round"/>
+  <!-- Crisp Horizon & Broadcast Data Bars (Abstract Editorial E / Clarity Spectrum) -->
+  <rect x="14.5" y="38" width="35" height="3.2" rx="1.6" fill="url(#efuaBar)"/>
+  <rect x="19.5" y="43.8" width="25" height="3" rx="1.5" fill="url(#efuaBar)" fill-opacity="0.82"/>
+  <rect x="25.5" y="49.4" width="13" height="2.8" rx="1.4" fill="#FDE68A" fill-opacity="0.9"/>
 </svg>

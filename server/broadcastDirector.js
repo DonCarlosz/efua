@@ -21,15 +21,33 @@ function formatCompactUsd(n) {
  */
 export async function generateBroadcastStoryboard(
   cg,
-  { incomingBrief = null, aspect = '16:9', byok = null } = {}
+  { incomingBrief = null, aspect = '16:9', byok = null, cachedSurvival = null, cachedRotation = null } = {}
 ) {
   const provenance = new ProvenanceCollector('Efua');
   const [survival, rotation] = await Promise.all([
-    analyzeLaunchpadSurvival(cg, { appName: 'Efua', provenance }),
-    analyzeNarrativeRotation(cg, { appName: 'Efua', provenance }),
+    cachedSurvival ? Promise.resolve(cachedSurvival) : analyzeLaunchpadSurvival(cg, { appName: 'Efua', provenance }),
+    cachedRotation ? Promise.resolve(cachedRotation) : analyzeNarrativeRotation(cg, { appName: 'Efua', provenance }),
   ]);
 
-  const provEnvelope = provenance.toEnvelope();
+  const combinedCitations = [
+    ...(survival?.provenance?.citations || []),
+    ...(rotation?.provenance?.citations || []),
+    ...provenance.toEnvelope().citations,
+  ];
+  const dedupedCitations = [];
+  const seenIds = new Set();
+  for (const c of combinedCitations) {
+    const key = `${c.callId}-${c.endpoint}`;
+    if (!seenIds.has(key)) {
+      seenIds.add(key);
+      dedupedCitations.push(c);
+    }
+  }
+  const provEnvelope = {
+    ...provenance.toEnvelope(),
+    totalCalls: dedupedCitations.length,
+    citations: dedupedCitations,
+  };
   const topLaunchpads = survival.launchpads.slice(0, 5);
   const topSectors = rotation.sectors.slice(0, 5);
   const topPool = rotation.trendingSolanaPools[0] || null;
@@ -198,6 +216,10 @@ STRICT RULES:
       provenance: { citations: compactCitations },
     },
     jsonMode: true,
+    fast: true,
+    temperature: 0.4,
+    maxOutputTokens: 850,
+    timeoutMs: 12_000,
     byok,
     fallbackFn: () => ({ scenes: baseScenes.map(({ id, headline, narration }) => ({ id, headline, narration })) }),
   });
@@ -248,14 +270,26 @@ STRICT RULES:
  * Generates a ready-to-publish 5-tweet Solana data-journalism X / Substack thread
  * grounded strictly in live CoinGecko cohort mortality & narrative rotation data.
  */
-export async function generateResearchThread(cg, { byok = null } = {}) {
+export async function generateResearchThread(
+  cg,
+  { byok = null, cachedSurvival = null, cachedRotation = null } = {}
+) {
   const provenance = new ProvenanceCollector('Efua');
   const [survival, rotation] = await Promise.all([
-    analyzeLaunchpadSurvival(cg, { appName: 'Efua', provenance }),
-    analyzeNarrativeRotation(cg, { appName: 'Efua', provenance }),
+    cachedSurvival ? Promise.resolve(cachedSurvival) : analyzeLaunchpadSurvival(cg, { appName: 'Efua', provenance }),
+    cachedRotation ? Promise.resolve(cachedRotation) : analyzeNarrativeRotation(cg, { appName: 'Efua', provenance }),
   ]);
 
-  const provEnvelope = provenance.toEnvelope();
+  const combinedCitations = [
+    ...(survival?.provenance?.citations || []),
+    ...(rotation?.provenance?.citations || []),
+    ...provenance.toEnvelope().citations,
+  ];
+  const provEnvelope = {
+    ...provenance.toEnvelope(),
+    totalCalls: combinedCitations.length,
+    citations: combinedCitations,
+  };
   const bench = survival.empiricalBenchmarks;
   const fg = rotation.global.fearAndGreedIndex;
   const topLp = survival.launchpads[0];
@@ -298,6 +332,10 @@ STRICT RULES:
       provenance: { citations: compactCitations.slice(0, 4) },
     },
     jsonMode: true,
+    fast: true,
+    temperature: 0.35,
+    maxOutputTokens: 700,
+    timeoutMs: 12_000,
     byok,
     fallbackFn: () => ({ tweets: fallbackTweets }),
   });
