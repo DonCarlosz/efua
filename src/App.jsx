@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BarChart3, Code2, Compass, Film, Sun } from 'lucide-react';
 import { api } from './lib/api.js';
 import { useLivePolling } from './lib/useLivePolling.js';
+import { parseEfuaRoute, syncEfuaUrl } from './lib/router.js';
 import { AttributionFooter, CoinGeckoBadge } from './components/CoinGeckoAttribution.jsx';
 import { SurvivalObservatoryView } from './components/SurvivalObservatoryView.jsx';
 import { RotationRadarView } from './components/RotationRadarView.jsx';
@@ -26,21 +27,60 @@ export default function App() {
 }
 
 function EfuaMainApp() {
-  const [activeTab, setActiveTab] = useState('survival');
+  const initialRoute = parseEfuaRoute(window.location.pathname, window.location.search);
+
+  const [activeTab, setActiveTab] = useState(initialRoute.tab);
   const [config, setConfig] = useState(null);
 
   const [survivalData, setSurvivalData] = useState(null);
   const [survivalLoading, setSurvivalLoading] = useState(true);
   const [survivalError, setSurvivalError] = useState('');
+  const [selectedDexId, setSelectedDexId] = useState(initialRoute.dex);
 
   const [rotationData, setRotationData] = useState(null);
   const [rotationLoading, setRotationLoading] = useState(false);
   const [rotationError, setRotationError] = useState('');
 
-  const [embedMint, setEmbedMint] = useState('');
+  const [embedType, setEmbedType] = useState(initialRoute.embedType);
+  const [embedMint, setEmbedMint] = useState(initialRoute.embedMint);
+
+  const [broadcastAspect, setBroadcastAspect] = useState(initialRoute.aspect);
+  const [broadcastVoice, setBroadcastVoice] = useState(initialRoute.voice);
+  const [encodedBrief, setEncodedBrief] = useState(initialRoute.brief);
   const [incomingBrief, setIncomingBrief] = useState(null);
+  const [cachedStoryboard, setCachedStoryboard] = useState(null);
+  const [cachedVoiceBundle, setCachedVoiceBundle] = useState(null);
+
   const survivalReqRef = useRef(0);
   const rotationReqRef = useRef(0);
+
+  // Normalize legacy deep links (/?brief=... or /?embedMint=...) cleanly
+  useEffect(() => {
+    if (initialRoute.needsNormalize) {
+      syncEfuaUrl(initialRoute, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep browser Back/Forward buttons and full refreshes synced to the exact view
+  useEffect(() => {
+    const handlePopState = () => {
+      const next = parseEfuaRoute(window.location.pathname, window.location.search);
+      setActiveTab(next.tab);
+      if (next.tab === 'survival') {
+        setSelectedDexId(next.dex);
+      } else if (next.tab === 'embeds') {
+        setEmbedType(next.embedType);
+        setEmbedMint(next.embedMint);
+      } else if (next.tab === 'broadcast') {
+        setBroadcastAspect(next.aspect);
+        setBroadcastVoice(next.voice);
+        setEncodedBrief(next.brief);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const loadSurvival = async ({ silent = false } = {}) => {
     const reqId = ++survivalReqRef.current;
@@ -113,35 +153,60 @@ function EfuaMainApp() {
   }, [activeTab]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const briefParam = params.get('brief');
-    const embedMintParam = params.get('embedMint');
-
-    if (briefParam) {
+    if (encodedBrief) {
       api
-        .decodeBrief(briefParam)
+        .decodeBrief(encodedBrief)
         .then((res) => {
-          if (res?.brief) {
-            setIncomingBrief(res.brief);
-            setActiveTab('broadcast');
-          }
+          if (res?.brief) setIncomingBrief(res.brief);
         })
         .catch(() => {});
-    } else if (embedMintParam) {
-      setEmbedMint(embedMintParam);
-      setActiveTab('embeds');
     }
+  }, [encodedBrief]);
 
+  useEffect(() => {
     api.getConfig().then(setConfig).catch(() => {});
     loadSurvival();
     loadRotation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const navigateToTab = (nextTab) => {
+    setActiveTab(nextTab);
+    syncEfuaUrl({
+      tab: nextTab,
+      dex: selectedDexId,
+      embedType,
+      embedMint,
+      aspect: broadcastAspect,
+      voice: broadcastVoice,
+      brief: encodedBrief,
+    });
+  };
+
+  const handleSelectDex = (nextDex) => {
+    setSelectedDexId(nextDex);
+    syncEfuaUrl({ tab: 'survival', dex: nextDex }, { replace: true });
+  };
 
   const handleOpenEmbedForMint = (mint) => {
     if (!mint) return;
+    setEmbedType('token');
     setEmbedMint(mint);
     setActiveTab('embeds');
+    syncEfuaUrl({ tab: 'embeds', embedType: 'token', embedMint: mint });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleEmbedStateChange = ({ widgetType, mint }) => {
+    setEmbedType(widgetType);
+    setEmbedMint(mint);
+    syncEfuaUrl({ tab: 'embeds', embedType: widgetType, embedMint: mint }, { replace: true });
+  };
+
+  const handleBroadcastPrefsChange = ({ aspect, voice }) => {
+    setBroadcastAspect(aspect);
+    setBroadcastVoice(voice);
+    syncEfuaUrl({ tab: 'broadcast', aspect, voice, brief: encodedBrief }, { replace: true });
   };
 
   const tabs = [
@@ -198,7 +263,7 @@ function EfuaMainApp() {
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setActiveTab(t.id)}
+                  onClick={() => navigateToTab(t.id)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                     active
                       ? 'bg-[#C2410C] text-white shadow-xs'
@@ -222,9 +287,11 @@ function EfuaMainApp() {
             error={survivalError}
             livePoll={survivalPoll}
             siblingUrls={config?.siblingUrls}
+            initialDexId={selectedDexId}
+            onSelectDex={handleSelectDex}
             onRefresh={() => loadSurvival({ silent: false })}
             onOpenEmbedForMint={handleOpenEmbedForMint}
-            onJumpToBroadcast={() => setActiveTab('broadcast')}
+            onJumpToBroadcast={() => navigateToTab('broadcast')}
           />
         )}
 
@@ -242,7 +309,9 @@ function EfuaMainApp() {
         {activeTab === 'embeds' && (
           <EmbedStudioView
             presets={config?.embedTokenPresets || []}
+            initialWidgetType={embedType}
             initialMint={embedMint}
+            onStateChange={handleEmbedStateChange}
           />
         )}
 
@@ -251,6 +320,13 @@ function EfuaMainApp() {
             incomingBrief={incomingBrief}
             liveMarket={rotationData}
             livePoll={rotationPoll}
+            initialAspect={broadcastAspect}
+            initialVoice={broadcastVoice}
+            cachedStoryboard={cachedStoryboard}
+            cachedVoiceBundle={cachedVoiceBundle}
+            onStoryboardChange={setCachedStoryboard}
+            onVoiceBundleChange={setCachedVoiceBundle}
+            onPrefsChange={handleBroadcastPrefsChange}
           />
         )}
       </main>

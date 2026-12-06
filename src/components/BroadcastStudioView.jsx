@@ -291,15 +291,26 @@ function drawBroadcastFrame(ctx, width, height, storyboard, elapsedSec) {
   ctx.fillText(rightMeta, width - padX - rmW, height - 14);
 }
 
-export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, livePoll = null }) {
-  const [aspect, setAspect] = useState('16:9');
-  const [storyboard, setStoryboard] = useState(null);
+export function BroadcastStudioView({
+  incomingBrief = null,
+  liveMarket = null,
+  livePoll = null,
+  initialAspect = '16:9',
+  initialVoice = 'Charon',
+  cachedStoryboard = null,
+  cachedVoiceBundle = null,
+  onStoryboardChange,
+  onVoiceBundleChange,
+  onPrefsChange,
+}) {
+  const [aspect, setAspect] = useState(initialAspect || '16:9');
+  const [storyboard, setStoryboard] = useState(cachedStoryboard);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   // Studio Neural Voice state (Gemini 3.8 Flash TTS, baked into downloaded video & frame-synced!)
-  const [voiceName, setVoiceName] = useState('Charon');
-  const [voiceBundle, setVoiceBundle] = useState(null);
+  const [voiceName, setVoiceName] = useState(initialVoice || 'Charon');
+  const [voiceBundle, setVoiceBundle] = useState(cachedVoiceBundle);
   const [voiceLoading, setVoiceLoading] = useState(false);
   const [voiceError, setVoiceError] = useState('');
 
@@ -352,6 +363,7 @@ export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, l
     setError('');
     setVoiceError('');
     setVoiceBundle(null);
+    onVoiceBundleChange?.(null);
     setElapsedSec(0);
     setDownloadUrl('');
     try {
@@ -361,6 +373,7 @@ export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, l
       });
       if (reqId !== scriptReqIdRef.current) return;
       setStoryboard(data);
+      onStoryboardChange?.(data);
     } catch (err) {
       if (reqId !== scriptReqIdRef.current) return;
       setError(err.message || 'Failed to generate broadcast storyboard.');
@@ -401,6 +414,8 @@ export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, l
       };
       setStoryboard(updatedStoryboard);
       setVoiceBundle(bundle);
+      onStoryboardChange?.(updatedStoryboard);
+      onVoiceBundleChange?.(bundle);
       return { bundle, updatedStoryboard };
     } catch (err) {
       if (reqId !== voiceReqIdRef.current) return null;
@@ -412,7 +427,9 @@ export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, l
   };
 
   useEffect(() => {
-    generateScript(aspect);
+    if (!storyboard || (incomingBrief && storyboard?.incomingBriefTitle !== incomingBrief.title)) {
+      generateScript(aspect);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingBrief]);
 
@@ -435,7 +452,9 @@ export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, l
     stopPlayback();
     setVoiceName(nextVoice);
     setVoiceBundle(null);
+    onVoiceBundleChange?.(null);
     setVoiceError('');
+    onPrefsChange?.({ aspect, voice: nextVoice });
   };
 
   const startPlayback = async ({ record = false, startOffsetSec = 0 } = {}) => {
@@ -617,6 +636,7 @@ export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, l
               onClick={() => {
                 stopPlayback();
                 setAspect('16:9');
+                onPrefsChange?.({ aspect: '16:9', voice: voiceName });
               }}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                 aspect === '16:9'
@@ -631,6 +651,7 @@ export function BroadcastStudioView({ incomingBrief = null, liveMarket = null, l
               onClick={() => {
                 stopPlayback();
                 setAspect('9:16');
+                onPrefsChange?.({ aspect: '9:16', voice: voiceName });
               }}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                 aspect === '9:16'

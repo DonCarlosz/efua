@@ -27,11 +27,13 @@ export function SurvivalObservatoryView({
   error,
   livePoll,
   siblingUrls,
+  initialDexId = '',
+  onSelectDex,
   onRefresh,
   onOpenEmbedForMint,
   onJumpToBroadcast,
 }) {
-  const [selectedDexId, setSelectedDexId] = useState(null);
+  const [selectedDexId, setSelectedDexId] = useState(initialDexId || null);
   const [showProvenance, setShowProvenance] = useState(false);
 
   const talvoBase = (siblingUrls?.talvo || TALVO_BASE).replace(/\/+$/, '');
@@ -186,7 +188,10 @@ export function SurvivalObservatoryView({
               <button
                 key={lp.dexId}
                 type="button"
-                onClick={() => setSelectedDexId(lp.dexId)}
+                onClick={() => {
+                  setSelectedDexId(lp.dexId);
+                  onSelectDex?.(lp.dexId);
+                }}
                 className={`w-full rounded-xl border p-4 text-left transition cursor-pointer ${
                   isSelected
                     ? 'border-[#C2410C] bg-[#FFF8F3] ring-1 ring-[#C2410C]/20'

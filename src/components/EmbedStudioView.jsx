@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Code2, Copy, ExternalLink, Search } from 'lucide-react';
 import { EmbedWidgetView } from './EmbedWidgetPage.jsx';
 
-export function EmbedStudioView({ presets = [], initialMint = '' }) {
-  const [widgetType, setWidgetType] = useState(initialMint ? 'token' : 'survival');
+export function EmbedStudioView({ presets = [], initialWidgetType = 'survival', initialMint = '', onStateChange }) {
+  const [widgetType, setWidgetType] = useState(initialMint ? 'token' : initialWidgetType || 'survival');
   const [mintInput, setMintInput] = useState(
     initialMint || presets[0]?.mint || 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'
   );
@@ -17,8 +17,21 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
       setWidgetType('token');
       setMintInput(initialMint);
       setActiveMint(initialMint);
+    } else if (initialWidgetType) {
+      setWidgetType(initialWidgetType);
     }
-  }, [initialMint]);
+  }, [initialMint, initialWidgetType]);
+
+  const selectType = (nextType) => {
+    setWidgetType(nextType);
+    onStateChange?.({ widgetType: nextType, mint: nextType === 'token' ? activeMint : '' });
+  };
+
+  const selectMint = (nextMint) => {
+    setMintInput(nextMint);
+    setActiveMint(nextMint);
+    onStateChange?.({ widgetType: 'token', mint: nextMint });
+  };
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://efua.vercel.app';
   const embedPath =
@@ -64,7 +77,7 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
             <button
               key={opt.id}
               type="button"
-              onClick={() => setWidgetType(opt.id)}
+              onClick={() => selectType(opt.id)}
               className={`rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                 widgetType === opt.id
                   ? 'bg-[#C2410C] text-white'
@@ -83,10 +96,7 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
                 <button
                   key={p.mint}
                   type="button"
-                  onClick={() => {
-                    setMintInput(p.mint);
-                    setActiveMint(p.mint);
-                  }}
+                  onClick={() => selectMint(p.mint)}
                   className={`rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
                     activeMint === p.mint
                       ? 'border-[#C2410C] bg-[#FFF1E6] font-bold text-[#C2410C]'
@@ -100,7 +110,7 @@ export function EmbedStudioView({ presets = [], initialMint = '' }) {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (mintInput.trim().length >= 32) setActiveMint(mintInput.trim());
+                if (mintInput.trim().length >= 32) selectMint(mintInput.trim());
               }}
               className="flex flex-col gap-2 sm:flex-row"
             >
