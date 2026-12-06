@@ -256,6 +256,16 @@ export function EmbedWidgetView({ type = 'survival', mint = '', standalone = fal
                     Audit in Nchedo <ExternalLink className="h-2.5 w-2.5" />
                   </a>
                 )}
+                {data.siblingLinks.ojaBacktest && (
+                  <a
+                    href={data.siblingLinks.ojaBacktest}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#F0DCD0] bg-[#FFF8F3] px-2.5 py-1 font-semibold text-[#B45309] hover:border-[#B45309]"
+                  >
+                    Backtest in Oja <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                )}
               </div>
             )}
           </div>

@@ -143,6 +143,7 @@ app.get('/api/config', (req, res) => {
     siblingUrls: {
       talvo: (process.env.TALVO_PUBLIC_URL || 'https://talvo-pay.onrender.com').replace(/\/+$/, ''),
       nchedo: (process.env.NCHEDO_PUBLIC_URL || 'https://nchedo-solana-agent.onrender.com').replace(/\/+$/, ''),
+      oja: (process.env.OJA_PUBLIC_URL || 'https://oja-solana-desk.onrender.com').replace(/\/+$/, ''),
     },
     attribution: COINGECKO_ATTRIBUTION,
     computedDisclaimer: getComputedFieldDisclaimer('Efua'),

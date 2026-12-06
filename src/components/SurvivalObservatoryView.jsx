@@ -12,6 +12,7 @@ import { LivePulseBar } from './LivePulseBar.jsx';
 
 const TALVO_BASE = (import.meta.env.VITE_TALVO_URL || 'https://talvo-pay.onrender.com').replace(/\/+$/, '');
 const NCHEDO_BASE = (import.meta.env.VITE_NCHEDO_URL || 'https://nchedo-solana-agent.onrender.com').replace(/\/+$/, '');
+const OJA_BASE = (import.meta.env.VITE_OJA_URL || 'https://oja-solana-desk.onrender.com').replace(/\/+$/, '');
 
 function fmtUsd(n) {
   const v = Number(n || 0);
@@ -38,6 +39,7 @@ export function SurvivalObservatoryView({
 
   const talvoBase = (siblingUrls?.talvo || TALVO_BASE).replace(/\/+$/, '');
   const nchedoBase = (siblingUrls?.nchedo || NCHEDO_BASE).replace(/\/+$/, '');
+  const ojaBase = (siblingUrls?.oja || OJA_BASE).replace(/\/+$/, '');
 
   const launchpads = data?.launchpads || [];
   const activeLp =
@@ -147,14 +149,25 @@ export function SurvivalObservatoryView({
             <div className="mt-1 font-editorial text-4xl text-[#3B1F14]">
               ${Number(bench?.recommendedMinLiquidityUsd || 25000).toLocaleString()}
             </div>
-            <a
-              href="/api/public/benchmarks"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#C2410C] hover:underline"
-            >
-              Open JSON API <ExternalLink className="h-2.5 w-2.5" />
-            </a>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+              <a
+                href="/api/public/benchmarks"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#C2410C] hover:underline"
+              >
+                Open JSON API <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+              <span className="text-[#E0C8BC]">·</span>
+              <a
+                href={`${ojaBase}/backtest?strategy=liquidity_guarded_trend&from=efua`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#B45309] hover:underline"
+              >
+                Test in Oja <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -299,16 +312,28 @@ export function SurvivalObservatoryView({
                       Embed
                     </button>
                     {pool.baseTokenMint && (
-                      <a
-                        href={`${nchedoBase}/firewall?out=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
-                        target="_blank"
-                        rel="noreferrer"
-                        title="Audit in Nchedo Firewall"
-                        className="inline-flex items-center gap-0.5 rounded-lg border border-[#F0DCD0] bg-white px-2 py-1 font-mono text-[10px] font-semibold text-[#0F766E] hover:border-[#0F766E]"
-                      >
-                        Nchedo
-                        <ExternalLink className="h-2.5 w-2.5" />
-                      </a>
+                      <>
+                        <a
+                          href={`${nchedoBase}/firewall?out=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Audit in Nchedo Firewall"
+                          className="inline-flex items-center gap-0.5 rounded-lg border border-[#F0DCD0] bg-white px-2 py-1 font-mono text-[10px] font-semibold text-[#0F766E] hover:border-[#0F766E]"
+                        >
+                          Nchedo
+                          <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                        <a
+                          href={`${ojaBase}/backtest?mint=${encodeURIComponent(pool.baseTokenMint)}&from=efua`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Backtest pool in Oja"
+                          className="inline-flex items-center gap-0.5 rounded-lg border border-[#F0DCD0] bg-white px-2 py-1 font-mono text-[10px] font-semibold text-[#B45309] hover:border-[#B45309]"
+                        >
+                          Oja
+                          <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                      </>
                     )}
                   </div>
                 </div>
