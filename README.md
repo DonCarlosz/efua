@@ -31,12 +31,14 @@ It turns live **CoinGecko Pro API** on-chain and market data into an editorial W
 
 ## Screenshots
 
-*(Screenshots will be added here prior to final submission.)*
+### 6-Launchpad Solana Survival & Liquidity Mortality Observatory
+![Efua Solana Launchpad Survival Observatory](./docs/screenshots/observatory-survival.png)
 
-- `docs/01-survival-observatory.png` (Live 6-launchpad Solana Survival & Liquidity Mortality Observatory)
-- `docs/02-sector-rotation-threads.png` (Solana Sector Rotation Radar, Fear & Greed gauge, and cited X Research Thread)
-- `docs/03-writer-embed-studio.png` (Writer Embed Studio showing live RWA Token Intelligence Card and 1-line iframe snippet)
-- `docs/04-broadcast-video-studio.png` (Dual-Mode 60s Broadcast Video Studio with frame-synced Gemini 3.8 neural voiceover)
+### Live Writer Embed Studio (1-Line Auto-Updating `<iframe>` & External CodePen Test)
+![Efua Live Writer Embed Studio](./docs/screenshots/embed-studio.png)
+
+### Dual-Mode 60s Automated Broadcast Video Studio (Frame-Synced Gemini 3.8 Neural Voiceover)
+![Efua Dual-Mode Broadcast Video Studio](./docs/screenshots/broadcast-studio.png)
 
 ---
 
