@@ -29,9 +29,11 @@ It turns live **CoinGecko Pro API** on-chain and market data into an editorial W
 
 ---
 
-## Screenshot
+## Screenshots
 
 ![Efua Solana Launchpad Survival Observatory](./docs/screenshots/observatory-survival.png)
+
+![Efua Live Writer Embed Studio](./docs/screenshots/embed-studio.png)
 
 ---
 
