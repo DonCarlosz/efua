@@ -139,7 +139,7 @@ Efua deploys as a **single-service full-stack Node app** on Render so `/embed/*`
    - `GEMINI_MODEL` = `gemini-3.5-flash`
    - `GEMINI_FALLBACK_MODEL` = `gemini-3.5-flash-lite`
    - `GEMINI_TTS_MODEL` = `gemini-3.8-flash-lite-tts`
-   - Optional ecosystem links (read live at runtime via `/api/config`, no Vite rebuild needed): `TALVO_PUBLIC_URL`, `NCHEDO_PUBLIC_URL`
+   - Optional ecosystem links (read live at runtime via `/api/config`, no Vite rebuild needed): `TALVO_PUBLIC_URL`, `NCHEDO_PUBLIC_URL`, `OJA_PUBLIC_URL`
 4. Keep **Auto-Deploy** enabled on `main`.
 
 ---
@@ -155,7 +155,7 @@ Efua deploys as a **single-service full-stack Node app** on Render so `/embed/*`
 
 ## Open Ecosystem Interoperability (Optional)
 
-Efua is 100% standalone. Powered by [qelvo-core](https://github.com/DonCarlosz/qelvo-core) (vendored in `server/qelvo/`), and optionally links to [Talvo](https://github.com/DonCarlosz/talvo) and [Nchedo](https://github.com/DonCarlosz/nchedo).
+Efua is 100% standalone. Powered by [qelvo-core](https://github.com/DonCarlosz/qelvo-core) (vendored in `server/qelvo/`), publishes open empirical Solana benchmarks consumed by [Oja](https://github.com/DonCarlosz/oja), and optionally links to [Oja](https://github.com/DonCarlosz/oja), [Talvo](https://github.com/DonCarlosz/talvo), and [Nchedo](https://github.com/DonCarlosz/nchedo).
 
 ## License
 
