@@ -1,6 +1,6 @@
 # Efua: Solana Launchpad Survival Observatory, Writer Embeds & Broadcast Studio
 
-**Efua** (Esan: *Light / Clarity*) is a standalone Track 2 (**Analytics, Data & Media**) application built for the **CoinGecko x Superteam "Long Tail" Hackathon** on Solana.
+**Efua** (Esan: *Light / Clarity*) is a standalone **Analytics, Data & Media** track application built for the **CoinGecko x Superteam "Long Tail" Hackathon** on Solana.
 
 It turns live **CoinGecko Pro API** on-chain and market data into an editorial Warm Sunset Solana data-journalism observatory: measuring real launchpad liquidity survival across 6 Solana venues, tracking 24h sector rotation and sentiment, generating 1-line auto-updating `<iframe>` embeds for writers and Substack newsletters, and producing frame-synced 60-second broadcast videos with **Gemini 3.8 Flash neural voiceover** (or clean Silent Visual mode) in both browser `.webm` and local 1080p FFmpeg `.mp4` formats.
 
