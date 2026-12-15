@@ -6,6 +6,7 @@ It turns live **CoinGecko Pro API** on-chain and market data into an editorial W
 
 - **Live Production App:** https://efua-solana-observatory.onrender.com
 - **Demo Video (YouTube):** https://youtu.be/4sIAHMhZ5t4
+- **Build-in-Public Post (X):** https://x.com/2d4rc/status/2132108625325748282
 - **Live Standalone Embeds:**
   - https://efua-solana-observatory.onrender.com/embed/survival
   - https://efua-solana-observatory.onrender.com/embed/rotation
