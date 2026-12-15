@@ -5,6 +5,7 @@
 It turns live **CoinGecko Pro API** on-chain and market data into an editorial Warm Sunset Solana data-journalism observatory: measuring real launchpad liquidity survival across 6 Solana venues, tracking 24h sector rotation and sentiment, generating 1-line auto-updating `<iframe>` embeds for writers and Substack newsletters, and producing frame-synced 60-second broadcast videos with **Gemini 3.8 Flash neural voiceover** (or clean Silent Visual mode) in both browser `.webm` and local 1080p FFmpeg `.mp4` formats.
 
 - **Live Production App:** https://efua-solana-observatory.onrender.com
+- **Demo Video (YouTube):** https://youtu.be/4sIAHMhZ5t4
 - **Live Standalone Embeds:**
   - https://efua-solana-observatory.onrender.com/embed/survival
   - https://efua-solana-observatory.onrender.com/embed/rotation
